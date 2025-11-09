@@ -318,6 +318,7 @@ export class WeatherEvaluationService {
       })),
       evaluatedAt: now,
     };
+  }
 
   /**
    * Get flights within 24-hour evaluation window
