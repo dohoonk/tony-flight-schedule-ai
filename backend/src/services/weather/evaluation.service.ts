@@ -322,19 +322,19 @@ export class WeatherEvaluationService {
   }
 
   /**
-   * Get flights within 24-hour evaluation window
+   * Get flights within 7-day evaluation window (extended for testing)
    * 
    * @returns Array of flight IDs that need evaluation
    */
   static async getFlightsForEvaluation(): Promise<string[]> {
     const now = new Date();
-    const twentyFourHoursFromNow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
     const flights = await prisma.flight.findMany({
       where: {
         scheduledDate: {
           gte: now,
-          lte: twentyFourHoursFromNow,
+          lte: sevenDaysFromNow,
         },
         status: {
           in: ['SCHEDULED', 'CONFIRMED'] as any,
