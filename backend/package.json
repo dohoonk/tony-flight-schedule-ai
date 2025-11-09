@@ -16,7 +16,8 @@
     "test:openweather": "tsx src/scripts/test-openweather.ts",
     "test:weather-integration": "tsx src/scripts/test-weather-integration.ts",
     "test:evaluation": "tsx src/scripts/test-evaluation.ts",
-    "test:db": "tsx src/scripts/test-db-connection.ts"
+    "test:db": "tsx src/scripts/test-db-connection.ts",
+    "test:routes": "tsx src/scripts/test-route-generator.ts"
   },
   "keywords": ["flight", "weather", "scheduling", "ai"],
   "author": "",
