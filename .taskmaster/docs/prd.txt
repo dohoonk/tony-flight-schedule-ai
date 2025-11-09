@@ -1,19 +1,96 @@
-# Flight Schedule Application - Product Requirements Document
+# Flight Schedule Pro - Weather Watch & AI Rescheduling PRD
+
+**Project Name:** Flight Schedule Pro – Weather Watch  
+**Version:** v1.3
 
 ## Project Overview
-This is a Flight Schedule application that helps users manage and track flight schedules.
+Weather Watch automatically monitors weather for upcoming flight lessons, evaluates safety against student training-level minimums, identifies at-risk flights, and produces AI-assisted rescheduling options. The system supports real-time dashboard updates and human approval workflows.
 
 ## Goals
-- Provide an intuitive interface for managing flight schedules
-- Enable users to view, create, edit, and delete flight entries
-- Support real-time updates and notifications
-
-## Features
-(To be defined based on project requirements)
+- Automate weather monitoring and flight conflict detection
+- Notify affected students and instructors in real-time
+- Generate AI-powered rescheduling options considering student training levels and availability
+- Track all booking, cancellation, and reschedule data for analysis
+- Display active flight and weather alerts in a central React dashboard
 
 ## Technical Requirements
-(To be defined based on technology stack)
+
+### System Architecture
+- **System Style**: Event-driven, asynchronous pipeline
+- **Real-time Updates**: PubSub-based messaging (cloud-agnostic: AWS SNS/SQS, Azure Web PubSub, or Google Pub/Sub)
+- **Dashboard Updates**: UI updates must be push-driven, not polled
+- **Background Jobs**: Hourly weather re-evaluation + manual refresh triggers
+- **Idempotency**: Weather polling & conflict detection must be idempotent
+- **Human in Loop**: AI suggests, operator confirms
+
+### Technology Stack
+- **Frontend**: React + TypeScript (real-time operational dashboard)
+- **Backend API**: Node.js / TypeScript
+- **Database**: PostgreSQL with Prisma ORM
+- **Background Jobs**: Serverless (Azure Functions / AWS Lambda / Cloud Functions)
+- **AI Reasoning**: OpenAI API (AI SDK or LangGraph)
+- **Weather Sources**: METAR/TAF (AVWX/CheckWX) + OpenWeatherMap OneCall
+- **Messaging**: AWS SNS/SQS (PubSub for real-time events)
+- **Notifications**: SendGrid (Email), Twilio (SMS)
+- **Caching**: Redis or in-memory coordinate-hour weather cache
+
+### API Requirements
+- **Stateless API**: JWT token-based authentication, no server sessions
+- **Client-Agnostic**: Plain JSON responses, no UI formatting
+- **Mobile Compatible**: Must support React Native without backend changes
+
+## Features
+
+### Weather Monitoring
+- Monitor flights in 24-hour evaluation window
+- Fetch METAR/TAF for departure and arrival airports
+- Fetch OpenWeatherMap data for flight corridor waypoints (5-15 points)
+- Estimate corridor ceiling using FAA formula: (Temp_C - Dewpoint_C) * 400
+- Cache weather data at coordinate + hour granularity (TTL 90 minutes)
+
+### Safety Evaluation
+- **Student Pilot**: Vis > 5 sm, Wind < 10 kt, Ceiling >= 3000 ft (dep, arr, corridor)
+- **Private Pilot**: Vis > 3 sm, Ceiling > 1000 ft
+- **Instrument Rated**: IMC acceptable, thunderstorms/icing only
+- Risk scoring: 0-100 per segment, overall = max(segment scores)
+- Risk tiers: 0-25 (Safe), 26-60 (Caution), 61+ (High Risk)
+
+### Notification & Escalation
+- > 24h: Dashboard display only
+- 12-24h: Notify student + instructor, generate reschedule options
+- < 12h: Urgent notification
+- < 2h: Auto-cancel unless instructor overrides
+
+### AI Rescheduling
+- Generate 3 candidate reschedule times
+- Consider instructor availability
+- Consider training level requirements
+- Check weather minimums at new times
+- Provide AI reasoning for each option
+
+### PubSub Events
+- `flights.risk.updated`: Update flight risk UI in real-time
+- `flights.conflict.created`: Trigger conflict/reschedule workflow UI
+- `reschedule.options.ready`: Notify that AI suggestions are ready
+- `reschedule.confirmed`: Update all clients after approval
 
 ## User Stories
-(To be added)
+- As a flight instructor, I want to see weather conflicts automatically detected so I can proactively reschedule lessons
+- As a student pilot, I want to be notified of weather issues with rescheduling options so I can plan accordingly
+- As an operator, I want AI-suggested reschedule times so I can quickly approve optimal alternatives
+- As a system administrator, I want all weather evaluations logged so I can analyze patterns and improve predictions
 
+## Success Criteria
+- Dashboard updates within < 2 seconds of weather change
+- At least 3 valid reschedule options generated when required
+- No duplicate or spam notifications
+- Accurate and transparent safety evaluation logic
+- API is stateless and client-agnostic, enabling mobile clients without backend changes
+- Weather API integration returns valid JSON for each location
+- Safety logic correctly flags unsafe conditions by training level
+- Background weather monitoring runs hourly
+
+## Out of Scope (v1)
+- Predictive ML weather modeling
+- Tail/aircraft resource assignment
+- Mobile push notifications
