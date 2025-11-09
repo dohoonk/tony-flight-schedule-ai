@@ -73,6 +73,19 @@ export default function Dashboard() {
     (f) => f.currentRiskLevel === 'SAFE' || !f.currentRiskLevel
   );
 
+  // Debug: Log risk summary
+  useEffect(() => {
+    if (flights.length > 0) {
+      console.log('📊 Risk Summary:', {
+        total: flights.length,
+        filtered: filteredFlights.length,
+        highRisk: highRiskFlights.length,
+        caution: cautionFlights.length,
+        safe: safeFlights.length,
+      });
+    }
+  }, [flights, filteredFlights, highRiskFlights, cautionFlights, safeFlights]);
+
   if (!apiClient.isAuthenticated()) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100">
@@ -134,6 +147,7 @@ export default function Dashboard() {
               <div>
                 <p className="text-sm font-medium text-gray-600">High Risk</p>
                 <p className="text-3xl font-bold text-risk-high mt-2">{highRiskFlights.length}</p>
+                <p className="text-xs text-gray-500 mt-1">Total: {flights.length}</p>
               </div>
               <RiskIndicator level="HIGH_RISK" size="lg" />
             </div>
@@ -143,6 +157,7 @@ export default function Dashboard() {
               <div>
                 <p className="text-sm font-medium text-gray-600">Caution</p>
                 <p className="text-3xl font-bold text-risk-caution mt-2">{cautionFlights.length}</p>
+                <p className="text-xs text-gray-500 mt-1">Filtered: {filteredFlights.length}</p>
               </div>
               <RiskIndicator level="CAUTION" size="lg" />
             </div>
@@ -152,6 +167,7 @@ export default function Dashboard() {
               <div>
                 <p className="text-sm font-medium text-gray-600">Safe</p>
                 <p className="text-3xl font-bold text-risk-safe mt-2">{safeFlights.length}</p>
+                <p className="text-xs text-gray-500 mt-1">Loading: {loading ? 'Yes' : 'No'}</p>
               </div>
               <RiskIndicator level="SAFE" size="lg" />
             </div>
@@ -206,7 +222,20 @@ export default function Dashboard() {
           </div>
         ) : filteredFlights.length === 0 ? (
           <div className="text-center py-12 bg-white rounded-lg shadow">
-            <p className="text-gray-600">No flights found</p>
+            <p className="text-gray-600 mb-2">No flights found</p>
+            <p className="text-sm text-gray-500">
+              Total flights in database: {flights.length} | 
+              Filtered: {filteredFlights.length} | 
+              Active filters: {filters.status || 'none'} / {filters.riskLevel || 'none'}
+            </p>
+            {flights.length > 0 && (
+              <button
+                onClick={() => setFilters({ status: '', riskLevel: '' })}
+                className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+              >
+                Clear Filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-4">
