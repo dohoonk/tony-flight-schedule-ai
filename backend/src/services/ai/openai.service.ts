@@ -116,7 +116,7 @@ Flight Details:
 - Student: ${context.studentName} (${context.trainingLevel})
 - Instructor: ${context.instructorName}
 - Route: ${context.departureLocation} → ${context.arrivalLocation}
-- Current Risk: ${context.riskScore} (${context.riskLevel})
+- Current Risk: ${context.currentRiskScore} (${context.riskLevel})
 
 Available Time Slots:
 ${availableSlots || 'No available slots'}
