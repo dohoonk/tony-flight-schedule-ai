@@ -5,6 +5,7 @@ import { CeilingEstimator } from './ceiling-estimator';
 import { SafetyMinimums, TrainingLevel } from './safety-minimums';
 import { RiskScorer, RiskTier } from './risk-scorer';
 import { WeatherEvaluation } from './types';
+import { eventPublisher } from '../messaging/event-publisher';
 
 /**
  * Map Prisma TrainingLevel to SafetyMinimums TrainingLevel
@@ -218,7 +219,15 @@ export class WeatherEvaluationService {
     );
 
     // Step 8: Store results in database
+    let previousRiskScore: number | undefined;
     await prisma.$transaction(async (tx) => {
+      // Get previous risk score before updating
+      const currentFlight = await tx.flight.findUnique({
+        where: { id: flightId },
+        select: { currentRiskScore: true },
+      });
+      previousRiskScore = currentFlight?.currentRiskScore || undefined;
+
       // Update flight with overall risk
       await tx.flight.update({
         where: { id: flightId },
@@ -288,6 +297,16 @@ export class WeatherEvaluationService {
       }
     });
 
+    // Step 9: Publish risk updated event (only if score changed)
+    if (previousRiskScore === undefined || previousRiskScore !== overallScore.score) {
+      await eventPublisher.publishRiskUpdated(
+        flightId,
+        overallScore.score,
+        mapRiskLevel(overallScore.tier),
+        previousRiskScore
+      );
+    }
+
     return {
       flightId,
       overallScore: overallScore.score,
@@ -299,7 +318,6 @@ export class WeatherEvaluationService {
       })),
       evaluatedAt: now,
     };
-  }
 
   /**
    * Get flights within 24-hour evaluation window

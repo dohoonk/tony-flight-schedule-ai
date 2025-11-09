@@ -1,4 +1,5 @@
 import prisma from '../../config/database';
+import { eventPublisher } from '../messaging/event-publisher';
 
 /**
  * Conflict Detection Service
@@ -180,6 +181,15 @@ export class ConflictDetector {
       if (conflict.requiresAction) {
         await this.markForRescheduling(conflict.flightId);
         summary.markedForRescheduling++;
+
+        // Publish conflict created event
+        await eventPublisher.publishConflictCreated(
+          conflict.flightId,
+          conflict.riskScore,
+          conflict.riskLevel,
+          conflict.escalationLevel,
+          conflict.hoursUntilFlight
+        );
       }
     }
 
