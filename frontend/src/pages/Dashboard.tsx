@@ -28,10 +28,16 @@ export default function Dashboard() {
         status: filters.status || undefined,
         limit: 50,
       });
-      setFlights(response.flights);
+      console.log('📊 API Response:', response);
+      console.log('✈️ Flights received:', response.flights?.length || 0);
+      if (response.flights && response.flights.length > 0) {
+        console.log('First flight:', response.flights[0]);
+      }
+      setFlights(response.flights || []);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to load flights');
       console.error('Error loading flights:', err);
+      console.error('Error details:', err.response?.data);
     } finally {
       setLoading(false);
     }
@@ -44,6 +50,17 @@ export default function Dashboard() {
     }
     return true;
   });
+
+  // Debug logging
+  useEffect(() => {
+    console.log('🔍 Current state:', {
+      flightsCount: flights.length,
+      filteredCount: filteredFlights.length,
+      loading,
+      error,
+      authenticated: apiClient.isAuthenticated(),
+    });
+  }, [flights, filteredFlights, loading, error]);
 
   // Group flights by risk level
   const highRiskFlights = filteredFlights.filter(
