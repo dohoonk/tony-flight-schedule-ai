@@ -98,12 +98,14 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
                   <p>{flight.instructor.name}</p>
                 </div>
               )}
-              {flight.currentRiskScore !== undefined && (
-                <div>
-                  <p className="font-medium text-gray-900">Risk Score</p>
+              <div>
+                <p className="font-medium text-gray-900">Risk Score</p>
+                {flight.currentRiskScore !== undefined && flight.currentRiskScore !== null ? (
                   <p className="text-lg font-bold">{flight.currentRiskScore}/100</p>
-                </div>
-              )}
+                ) : (
+                  <p className="text-sm text-gray-500 italic">Not evaluated yet</p>
+                )}
+              </div>
             </div>
 
             <div className="flex gap-2">
