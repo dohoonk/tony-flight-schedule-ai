@@ -50,7 +50,7 @@
         "dependencies": [
           1
         ],
-        "status": "in-progress",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
@@ -75,6 +75,15 @@
             "title": "Corridor Ceiling Estimation",
             "description": "Implement FAA ceiling estimation formula for en-route weather",
             "details": "Implement FAA formula: (Temp_C - Dewpoint_C) * 400 to estimate cloud base for flight corridors. Handle edge cases and add unit tests.\n<info added on 2025-11-09T20:42:02.980Z>\nCorridor Ceiling Estimation complete\n\n- Created ceiling-estimator.ts implementing FAA formula: (Temp_C - Dewpoint_C) * 400\n- Handled all edge cases: negative spread, very small spread, missing data, unrealistic values\n- Added utility methods: estimateFromWeatherData, estimateBatch, getCeilingCategory, meetsMinimum\n- Created comprehensive unit tests: 12 tests, all passing\n- Added Jest configuration for TypeScript testing\n- Comprehensive JSDoc documentation\n\nReady for Step 2.4 (Weather Service Integration Test).\n</info added on 2025-11-09T20:42:02.980Z>",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 2
+          },
+          {
+            "id": 4,
+            "title": "Weather Service Integration Test",
+            "description": "Test complete weather integration with all services working together",
+            "details": "Created comprehensive integration test that combines METAR, OpenWeatherMap, and ceiling estimation services. Tests complete flight route from departure to arrival with corridor waypoints. All services verified working together end-to-end.",
             "status": "done",
             "dependencies": [],
             "parentTaskId": 2
@@ -204,7 +213,7 @@
     ],
     "metadata": {
       "created": "2025-11-09T20:36:31.302Z",
-      "updated": "2025-11-09T20:42:03.219Z",
+      "updated": "2025-11-09T20:43:36.613Z",
       "description": "Tasks for master context"
     }
   }
