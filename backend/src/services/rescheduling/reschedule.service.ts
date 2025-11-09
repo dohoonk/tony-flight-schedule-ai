@@ -36,18 +36,27 @@ export class RescheduleService {
       throw new Error('No reschedule options generated');
     }
 
+    // Get flight to get original date
+    const flight = await prisma.flight.findUnique({
+      where: { id: flightId },
+    });
+
+    if (!flight) {
+      throw new Error(`Flight ${flightId} not found`);
+    }
+
     // Store reschedule record in database
     const reschedule = await prisma.reschedule.create({
       data: {
         flightId,
-        status: 'PENDING',
-        options: options.map((opt) => ({
-          date: opt.date.toISOString(),
-          startTime: opt.startTime,
-          reasoning: opt.reasoning,
-          priority: opt.priority,
-          estimatedRiskScore: opt.estimatedRiskScore,
-        })),
+        originalDate: flight.scheduledDate,
+        suggestedDate1: options[0]?.date || flight.scheduledDate,
+        suggestedDate2: options[1]?.date || flight.scheduledDate,
+        suggestedDate3: options[2]?.date || flight.scheduledDate,
+        aiReasoning: options.map((opt, idx) => 
+          `Option ${idx + 1} (Priority ${opt.priority}): ${opt.reasoning}`
+        ).join('\n\n'),
+        status: 'pending',
       },
     });
 
@@ -104,24 +113,25 @@ export class RescheduleService {
       throw new Error(`Reschedule ${rescheduleId} is not pending`);
     }
 
-    const options = reschedule.options as Array<{
-      date: string;
-      startTime: string;
-      reasoning: string;
-      priority: number;
-      estimatedRiskScore?: number;
-    }>;
-
-    if (optionIndex < 0 || optionIndex >= options.length) {
-      throw new Error(`Invalid option index: ${optionIndex}`);
+    if (optionIndex < 0 || optionIndex >= 3) {
+      throw new Error(`Invalid option index: ${optionIndex}. Must be 0, 1, or 2.`);
     }
 
-    const selectedOption = options[optionIndex];
-
-    // Parse the new scheduled date
-    const newDate = new Date(selectedOption.date);
-    const [hours, minutes] = selectedOption.startTime.split(':').map(Number);
-    newDate.setHours(hours, minutes, 0, 0);
+    // Get the selected date based on index
+    let newDate: Date;
+    switch (optionIndex) {
+      case 0:
+        newDate = reschedule.suggestedDate1;
+        break;
+      case 1:
+        newDate = reschedule.suggestedDate2;
+        break;
+      case 2:
+        newDate = reschedule.suggestedDate3;
+        break;
+      default:
+        throw new Error(`Invalid option index: ${optionIndex}`);
+    }
 
     // Update flight schedule
     const updatedFlight = await prisma.$transaction(async (tx) => {
@@ -138,8 +148,8 @@ export class RescheduleService {
       await tx.reschedule.update({
         where: { id: rescheduleId },
         data: {
-          status: 'CONFIRMED',
-          selectedOptionIndex: optionIndex,
+          status: 'confirmed',
+          selectedDate: newDate,
           confirmedBy,
           confirmedAt: new Date(),
         },
@@ -174,12 +184,9 @@ export class RescheduleService {
     status: string;
     options: Array<{
       date: Date;
-      startTime: string;
       reasoning: string;
-      priority: number;
-      estimatedRiskScore?: number;
     }>;
-    selectedOptionIndex?: number;
+    selectedDate?: Date;
     confirmedBy?: string;
     confirmedAt?: Date;
   } | null> {
@@ -187,7 +194,7 @@ export class RescheduleService {
       where: {
         flightId,
         status: {
-          in: ['PENDING', 'CONFIRMED'],
+          in: ['pending', 'confirmed'],
         },
       },
       orderBy: {
@@ -199,25 +206,19 @@ export class RescheduleService {
       return null;
     }
 
-    const options = reschedule.options as Array<{
-      date: string;
-      startTime: string;
-      reasoning: string;
-      priority: number;
-      estimatedRiskScore?: number;
-    }>;
+    // Parse AI reasoning to extract individual option reasoning
+    const reasoningLines = reschedule.aiReasoning?.split('\n\n') || [];
+    const options = [
+      { date: reschedule.suggestedDate1, reasoning: reasoningLines[0] || 'Option 1' },
+      { date: reschedule.suggestedDate2, reasoning: reasoningLines[1] || 'Option 2' },
+      { date: reschedule.suggestedDate3, reasoning: reasoningLines[2] || 'Option 3' },
+    ];
 
     return {
       id: reschedule.id,
       status: reschedule.status,
-      options: options.map((opt) => ({
-        date: new Date(opt.date),
-        startTime: opt.startTime,
-        reasoning: opt.reasoning,
-        priority: opt.priority,
-        estimatedRiskScore: opt.estimatedRiskScore,
-      })),
-      selectedOptionIndex: reschedule.selectedOptionIndex ?? undefined,
+      options,
+      selectedDate: reschedule.selectedDate ?? undefined,
       confirmedBy: reschedule.confirmedBy ?? undefined,
       confirmedAt: reschedule.confirmedAt ?? undefined,
     };
@@ -232,7 +233,7 @@ export class RescheduleService {
     await prisma.reschedule.update({
       where: { id: rescheduleId },
       data: {
-        status: 'CANCELLED',
+        status: 'rejected',
       },
     });
   }
