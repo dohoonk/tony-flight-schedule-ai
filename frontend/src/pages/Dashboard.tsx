@@ -14,7 +14,10 @@ export default function Dashboard() {
   });
 
   useEffect(() => {
-    loadFlights();
+    // Only load flights if authenticated
+    if (apiClient.isAuthenticated()) {
+      loadFlights();
+    }
   }, [filters]);
 
   const loadFlights = async () => {
@@ -59,19 +62,24 @@ export default function Dashboard() {
         <div className="text-center">
           <h2 className="text-2xl font-bold text-gray-800 mb-4">Authentication Required</h2>
           <p className="text-gray-600 mb-4">Please set your authentication token to view flights.</p>
-          <button
-            onClick={() => {
-              // For testing: Set a test token
-              const testToken = prompt('Enter JWT token:');
-              if (testToken) {
-                apiClient.setToken(testToken);
-                loadFlights();
-              }
-            }}
-            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-          >
-            Set Token
-          </button>
+          <div className="space-y-4">
+            <button
+              onClick={() => {
+                // For testing: Set a test token
+                const testToken = prompt('Enter JWT token (get it with: cd backend && npm run test:auth):');
+                if (testToken) {
+                  apiClient.setToken(testToken);
+                  loadFlights();
+                }
+              }}
+              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+            >
+              Set Token
+            </button>
+            <p className="text-sm text-gray-600">
+              💡 Run <code className="bg-gray-100 px-2 py-1 rounded">cd backend && npm run test:auth</code> to generate a token
+            </p>
+          </div>
         </div>
       </div>
     );
