@@ -1,25 +1,4 @@
 import { useState, useEffect } from 'react';
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  IconButton,
-  Typography,
-  Box,
-  Grid,
-  Button,
-  Card,
-  CardContent,
-  Radio,
-  RadioGroup,
-  FormControlLabel,
-  Divider,
-  CircularProgress,
-  Snackbar,
-  Alert,
-} from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
 import { Flight } from '../services/api/flights';
 import { weatherAPI, WeatherEvaluation } from '../services/api/weather';
 import { rescheduleAPI, RescheduleOptionsResponse } from '../services/api/reschedule';
@@ -37,11 +16,6 @@ export default function FlightDetailsModal({ flight, onClose, onUpdate }: Flight
   const [loading, setLoading] = useState(true);
   const [loadingReschedule, setLoadingReschedule] = useState(false);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' | 'info' }>({
-    open: false,
-    message: '',
-    severity: 'info',
-  });
 
   useEffect(() => {
     loadWeather();
@@ -75,10 +49,9 @@ export default function FlightDetailsModal({ flight, onClose, onUpdate }: Flight
       setLoadingReschedule(true);
       await rescheduleAPI.generate(flight.id);
       await loadRescheduleOptions();
-      setSnackbar({ open: true, message: 'Reschedule options generated successfully', severity: 'success' });
     } catch (error) {
       console.error('Error generating reschedule options:', error);
-      setSnackbar({ open: true, message: 'Failed to generate reschedule options', severity: 'error' });
+      alert('Failed to generate reschedule options');
     } finally {
       setLoadingReschedule(false);
     }
@@ -86,28 +59,22 @@ export default function FlightDetailsModal({ flight, onClose, onUpdate }: Flight
 
   const handleConfirmReschedule = async () => {
     if (selectedOption === null || !rescheduleOptions) {
-      setSnackbar({ open: true, message: 'Please select a reschedule option', severity: 'info' });
+      alert('Please select a reschedule option');
       return;
     }
 
     try {
       setLoadingReschedule(true);
       await rescheduleAPI.confirm(flight.id, {
-        rescheduleId: rescheduleOptions.rescheduleId,
+        rescheduleId: rescheduleOptions.rescheduleId, // Use the actual reschedule ID
         optionIndex: selectedOption,
       });
-      setSnackbar({ open: true, message: 'Reschedule confirmed successfully!', severity: 'success' });
+      alert('Reschedule confirmed successfully!');
       onUpdate();
-      setTimeout(() => {
-        onClose();
-      }, 1000);
+      onClose();
     } catch (error: any) {
       console.error('Error confirming reschedule:', error);
-      setSnackbar({
-        open: true,
-        message: error.response?.data?.message || 'Failed to confirm reschedule',
-        severity: 'error',
-      });
+      alert(error.response?.data?.message || 'Failed to confirm reschedule');
     } finally {
       setLoadingReschedule(false);
     }
@@ -124,216 +91,147 @@ export default function FlightDetailsModal({ flight, onClose, onUpdate }: Flight
   };
 
   return (
-    <>
-      <Dialog open={true} onClose={onClose} maxWidth="md" fullWidth>
-        <DialogTitle>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box>
-              <Typography variant="h5" component="h2">
-                {flight.departureLocation} → {flight.arrivalLocation}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Flight Details
-              </Typography>
-            </Box>
-            <IconButton onClick={onClose} size="small">
-              <CloseIcon />
-            </IconButton>
-          </Box>
-        </DialogTitle>
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        {/* Header */}
+        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">
+              {flight.departureLocation} → {flight.arrivalLocation}
+            </h2>
+            <p className="text-sm text-gray-600 mt-1">Flight Details</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 text-2xl"
+          >
+            ×
+          </button>
+        </div>
 
-        <DialogContent dividers>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            {/* Flight Info */}
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body2" color="text.secondary">
-                  Scheduled Date
-                </Typography>
-                <Typography variant="body1" fontWeight="medium">
-                  {formatDate(flight.scheduledDate)}
-                </Typography>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body2" color="text.secondary">
-                  Status
-                </Typography>
-                <Typography variant="body1" fontWeight="medium">
-                  {flight.status}
-                </Typography>
-              </Grid>
-              {flight.student && (
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="body2" color="text.secondary">
-                    Student
-                  </Typography>
-                  <Typography variant="body1" fontWeight="medium">
-                    {flight.student.name}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {flight.student.trainingLevel}
-                  </Typography>
-                </Grid>
-              )}
-              {flight.instructor && (
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="body2" color="text.secondary">
-                    Instructor
-                  </Typography>
-                  <Typography variant="body1" fontWeight="medium">
-                    {flight.instructor.name}
-                  </Typography>
-                </Grid>
-              )}
-            </Grid>
-
-            <Divider />
-
-            {/* Weather Evaluation */}
-            <Box>
-              <Typography variant="h6" gutterBottom>
-                Weather Evaluation
-              </Typography>
-              {loading ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <CircularProgress size={20} />
-                  <Typography variant="body2" color="text.secondary">
-                    Loading weather data...
-                  </Typography>
-                </Box>
-              ) : weather ? (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-                    <RiskIndicator
-                      level={weather.currentRiskLevel}
-                      score={weather.currentRiskScore}
-                      size="md"
-                    />
-                    {weather.evaluation && (
-                      <Box>
-                        <Typography variant="body2" color="text.secondary">
-                          Hours until flight: {weather.evaluation.hoursUntilFlight.toFixed(1)}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          Within 24h window: {weather.evaluation.isWithin24Hours ? 'Yes' : 'No'}
-                        </Typography>
-                      </Box>
-                    )}
-                  </Box>
-                  {weather.lastEvaluatedAt && (
-                    <Typography variant="caption" color="text.secondary">
-                      Last evaluated: {formatDate(weather.lastEvaluatedAt)}
-                    </Typography>
-                  )}
-                </Box>
-              ) : (
-                <Typography variant="body2" color="text.secondary">
-                  No weather data available
-                </Typography>
-              )}
-            </Box>
-
-            {/* Reschedule Options */}
-            {flight.currentRiskLevel === 'HIGH_RISK' && (
-              <>
-                <Divider />
-                <Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-                    <Typography variant="h6">Reschedule Options</Typography>
-                    {!rescheduleOptions && (
-                      <Button
-                        variant="contained"
-                        onClick={handleGenerateReschedule}
-                        disabled={loadingReschedule}
-                        startIcon={loadingReschedule ? <CircularProgress size={16} /> : null}
-                      >
-                        {loadingReschedule ? 'Generating...' : 'Generate Options'}
-                      </Button>
-                    )}
-                  </Box>
-
-                  {rescheduleOptions && rescheduleOptions.options.length > 0 ? (
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      <RadioGroup
-                        value={selectedOption}
-                        onChange={(e) => setSelectedOption(parseInt(e.target.value, 10))}
-                      >
-                        {rescheduleOptions.options.map((option, index) => (
-                          <Card
-                            key={index}
-                            sx={{
-                              border: 2,
-                              borderColor: selectedOption === index ? 'primary.main' : 'divider',
-                              bgcolor: selectedOption === index ? 'primary.50' : 'background.paper',
-                              cursor: 'pointer',
-                              '&:hover': {
-                              borderColor: 'primary.main',
-                            },
-                            }}
-                            onClick={() => setSelectedOption(index)}
-                          >
-                            <CardContent>
-                              <FormControlLabel
-                                value={index}
-                                control={<Radio />}
-                                label={
-                                  <Box>
-                                    <Typography variant="subtitle1" fontWeight="medium">
-                                      Option {index + 1}: {formatDate(option.date)}
-                                    </Typography>
-                                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                                      {option.reasoning}
-                                    </Typography>
-                                    {option.estimatedRiskScore !== undefined && (
-                                      <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                                        Estimated Risk: {option.estimatedRiskScore}/100
-                                      </Typography>
-                                    )}
-                                  </Box>
-                                }
-                                sx={{ m: 0, width: '100%' }}
-                              />
-                            </CardContent>
-                          </Card>
-                        ))}
-                      </RadioGroup>
-                      <Button
-                        variant="contained"
-                        color="success"
-                        onClick={handleConfirmReschedule}
-                        disabled={selectedOption === null || loadingReschedule}
-                        fullWidth
-                        startIcon={loadingReschedule ? <CircularProgress size={16} /> : null}
-                      >
-                        {loadingReschedule ? 'Confirming...' : 'Confirm Reschedule'}
-                      </Button>
-                    </Box>
-                  ) : rescheduleOptions ? (
-                    <Typography variant="body2" color="text.secondary">
-                      No reschedule options available
-                    </Typography>
-                  ) : null}
-                </Box>
-              </>
+        {/* Content */}
+        <div className="p-6 space-y-6">
+          {/* Flight Info */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Scheduled Date</p>
+              <p className="text-lg text-gray-900">{formatDate(flight.scheduledDate)}</p>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-gray-600">Status</p>
+              <p className="text-lg text-gray-900">{flight.status}</p>
+            </div>
+            {flight.student && (
+              <div>
+                <p className="text-sm font-medium text-gray-600">Student</p>
+                <p className="text-lg text-gray-900">{flight.student.name}</p>
+                <p className="text-sm text-gray-500">{flight.student.trainingLevel}</p>
+              </div>
             )}
-          </Box>
-        </DialogContent>
+            {flight.instructor && (
+              <div>
+                <p className="text-sm font-medium text-gray-600">Instructor</p>
+                <p className="text-lg text-gray-900">{flight.instructor.name}</p>
+              </div>
+            )}
+          </div>
 
-        <DialogActions>
-          <Button onClick={onClose}>Close</Button>
-        </DialogActions>
-      </Dialog>
+          {/* Weather Evaluation */}
+          <div className="border-t border-gray-200 pt-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Weather Evaluation</h3>
+            {loading ? (
+              <p className="text-gray-600">Loading weather data...</p>
+            ) : weather ? (
+              <div className="space-y-4">
+                <div className="flex items-center gap-4">
+                  <RiskIndicator
+                    level={weather.currentRiskLevel}
+                    score={weather.currentRiskScore}
+                    size="md"
+                  />
+                  {weather.evaluation && (
+                    <div className="text-sm text-gray-600">
+                      <p>Hours until flight: {weather.evaluation.hoursUntilFlight.toFixed(1)}</p>
+                      <p>Within 24h window: {weather.evaluation.isWithin24Hours ? 'Yes' : 'No'}</p>
+                    </div>
+                  )}
+                </div>
+                {weather.lastEvaluatedAt && (
+                  <p className="text-sm text-gray-500">
+                    Last evaluated: {formatDate(weather.lastEvaluatedAt)}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-gray-600">No weather data available</p>
+            )}
+          </div>
 
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={6000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      >
-        <Alert onClose={() => setSnackbar({ ...snackbar, open: false })} severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
-    </>
+          {/* Reschedule Options */}
+          {flight.currentRiskLevel === 'HIGH_RISK' && (
+            <div className="border-t border-gray-200 pt-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-900">Reschedule Options</h3>
+                {!rescheduleOptions && (
+                  <button
+                    onClick={handleGenerateReschedule}
+                    disabled={loadingReschedule}
+                    className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium disabled:opacity-50"
+                  >
+                    {loadingReschedule ? 'Generating...' : 'Generate Options'}
+                  </button>
+                )}
+              </div>
+
+              {rescheduleOptions && rescheduleOptions.options.length > 0 ? (
+                <div className="space-y-3">
+                  {rescheduleOptions.options.map((option, index) => (
+                    <div
+                      key={index}
+                      className={`border-2 rounded-lg p-4 cursor-pointer transition-colors ${
+                        selectedOption === index
+                          ? 'border-primary-600 bg-primary-50'
+                          : 'border-gray-200 hover:border-gray-300'
+                      }`}
+                      onClick={() => setSelectedOption(index)}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <p className="font-semibold text-gray-900">
+                            Option {index + 1}: {formatDate(option.date)}
+                          </p>
+                          <p className="text-sm text-gray-600 mt-1">{option.reasoning}</p>
+                          {option.estimatedRiskScore !== undefined && (
+                            <p className="text-xs text-gray-500 mt-2">
+                              Estimated Risk: {option.estimatedRiskScore}/100
+                            </p>
+                          )}
+                        </div>
+                        <input
+                          type="radio"
+                          checked={selectedOption === index}
+                          onChange={() => setSelectedOption(index)}
+                          className="mt-1"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                  <button
+                    onClick={handleConfirmReschedule}
+                    disabled={selectedOption === null || loadingReschedule}
+                    className="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {loadingReschedule ? 'Confirming...' : 'Confirm Reschedule'}
+                  </button>
+                </div>
+              ) : rescheduleOptions ? (
+                <p className="text-gray-600">No reschedule options available</p>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
+

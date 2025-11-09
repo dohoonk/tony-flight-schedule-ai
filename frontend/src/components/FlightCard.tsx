@@ -1,14 +1,4 @@
 import { useState } from 'react';
-import {
-  Card,
-  CardContent,
-  Typography,
-  Button,
-  Grid,
-  Box,
-  Chip,
-  CircularProgress,
-} from '@mui/material';
 import { Flight } from '../services/api/flights';
 import { weatherAPI } from '../services/api/weather';
 import RiskIndicator from './RiskIndicator';
@@ -47,18 +37,18 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
     });
   };
 
-  const getStatusColor = (status: string): 'default' | 'primary' | 'success' | 'error' | 'warning' => {
+  const getStatusColor = (status: string) => {
     switch (status) {
       case 'SCHEDULED':
-        return 'primary';
+        return 'bg-blue-100 text-blue-800';
       case 'CONFIRMED':
-        return 'success';
+        return 'bg-green-100 text-green-800';
       case 'CANCELLED':
-        return 'error';
+        return 'bg-red-100 text-red-800';
       case 'RESCHEDULED':
-        return 'warning';
+        return 'bg-yellow-100 text-yellow-800';
       default:
-        return 'default';
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
@@ -72,108 +62,79 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
 
   return (
     <>
-      <Card sx={{ mb: 2, minHeight: 200, width: '100%', display: 'flex', flexDirection: 'column' }}>
-        <CardContent sx={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column' }}>
-          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 2, width: '100%' }}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, flexWrap: 'wrap' }}>
-                <Typography variant="h6" component="h3">
-                  {flight.departureLocation} → {flight.arrivalLocation}
-                </Typography>
-                {riskLevel && (
-                  <RiskIndicator
-                    level={riskLevel}
-                    score={flight.currentRiskScore}
-                    size="sm"
-                  />
-                )}
-                <Chip
-                  label={flight.status}
-                  color={getStatusColor(flight.status)}
-                  size="small"
+      <div className="bg-white rounded-lg shadow-lg hover:shadow-xl transition-shadow p-6 border-2 border-blue-400 mb-4" style={{ minHeight: '200px' }}>
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <div className="flex items-center gap-4 mb-3 flex-wrap">
+              <h3 className="text-xl font-semibold text-gray-900">
+                {flight.departureLocation} → {flight.arrivalLocation}
+              </h3>
+              {riskLevel && (
+                <RiskIndicator
+                  level={riskLevel}
+                  score={flight.currentRiskScore}
+                  size="sm"
                 />
-              </Box>
+              )}
+              <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(flight.status)}`}>
+                {flight.status}
+              </span>
+            </div>
 
-              <Grid container spacing={2} sx={{ mb: 2, width: '100%' }}>
-                <Grid item xs={6} md={3}>
-                  <Typography variant="body2" color="text.secondary" noWrap>
-                    Scheduled
-                  </Typography>
-                  <Typography variant="body1" noWrap>
-                    {formatDate(flight.scheduledDate)}
-                  </Typography>
-                </Grid>
-                {flight.student && (
-                  <Grid item xs={6} md={3}>
-                    <Typography variant="body2" color="text.secondary" noWrap>
-                      Student
-                    </Typography>
-                    <Typography variant="body1" noWrap>
-                      {flight.student.name}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" noWrap>
-                      {flight.student.trainingLevel}
-                    </Typography>
-                  </Grid>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-600 mb-4">
+              <div>
+                <p className="font-medium text-gray-900">Scheduled</p>
+                <p>{formatDate(flight.scheduledDate)}</p>
+              </div>
+              {flight.student && (
+                <div>
+                  <p className="font-medium text-gray-900">Student</p>
+                  <p>{flight.student.name}</p>
+                  <p className="text-xs text-gray-500">{flight.student.trainingLevel}</p>
+                </div>
+              )}
+              {flight.instructor && (
+                <div>
+                  <p className="font-medium text-gray-900">Instructor</p>
+                  <p>{flight.instructor.name}</p>
+                </div>
+              )}
+              <div>
+                <p className="font-medium text-gray-900">Risk Score</p>
+                {flight.currentRiskScore !== undefined && flight.currentRiskScore !== null ? (
+                  <p className="text-lg font-bold">{flight.currentRiskScore}/100</p>
+                ) : (
+                  <p className="text-sm text-gray-500 italic">Not evaluated yet</p>
                 )}
-                {flight.instructor && (
-                  <Grid item xs={6} md={3}>
-                    <Typography variant="body2" color="text.secondary" noWrap>
-                      Instructor
-                    </Typography>
-                    <Typography variant="body1" noWrap>
-                      {flight.instructor.name}
-                    </Typography>
-                  </Grid>
-                )}
-                <Grid item xs={6} md={3}>
-                  <Typography variant="body2" color="text.secondary" noWrap>
-                    Risk Score
-                  </Typography>
-                  {flight.currentRiskScore !== undefined && flight.currentRiskScore !== null ? (
-                    <Typography variant="h6" fontWeight="bold" noWrap>
-                      {flight.currentRiskScore}/100
-                    </Typography>
-                  ) : (
-                    <Typography variant="body2" color="text.secondary" fontStyle="italic" noWrap>
-                      Not evaluated yet
-                    </Typography>
-                  )}
-                </Grid>
-              </Grid>
+              </div>
+            </div>
 
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                <Button
-                  variant="contained"
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowDetails(true)}
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium"
+              >
+                View Details
+              </button>
+              <button
+                onClick={handleRefreshWeather}
+                disabled={refreshing}
+                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium disabled:opacity-50"
+              >
+                {refreshing ? 'Refreshing...' : 'Refresh Weather'}
+              </button>
+              {flight.currentRiskLevel === 'HIGH_RISK' && (
+                <button
                   onClick={() => setShowDetails(true)}
-                  size="small"
+                  className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium"
                 >
-                  View Details
-                </Button>
-                <Button
-                  variant="outlined"
-                  onClick={handleRefreshWeather}
-                  disabled={refreshing}
-                  size="small"
-                  startIcon={refreshing ? <CircularProgress size={16} /> : null}
-                >
-                  {refreshing ? 'Refreshing...' : 'Refresh Weather'}
-                </Button>
-                {flight.currentRiskLevel === 'HIGH_RISK' && (
-                  <Button
-                    variant="contained"
-                    color="error"
-                    onClick={() => setShowDetails(true)}
-                    size="small"
-                  >
-                    View Reschedule Options
-                  </Button>
-                )}
-              </Box>
-            </Box>
-          </Box>
-        </CardContent>
-      </Card>
+                  View Reschedule Options
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
 
       {showDetails && (
         <FlightDetailsModal
@@ -185,3 +146,4 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
     </>
   );
 }
+
