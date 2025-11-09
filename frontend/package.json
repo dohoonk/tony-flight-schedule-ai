@@ -17,6 +17,7 @@
     "@mui/x-charts": "^8.17.0",
     "@mui/x-data-grid": "^8.17.0",
     "@mui/x-date-pickers": "^8.17.0",
+    "@mui/x-date-pickers-pro": "^8.17.0",
     "axios": "^1.6.2",
     "date-fns": "^4.1.0",
     "react": "^18.2.0",
