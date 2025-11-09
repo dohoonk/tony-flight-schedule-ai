@@ -27,7 +27,10 @@
     "test:sms": "tsx src/scripts/test-sms.ts",
     "test:notifications": "tsx src/scripts/test-notifications.ts",
     "test:auth": "tsx src/scripts/test-auth.ts",
-    "test:api": "tsx src/scripts/test-api.ts"
+    "test:api": "tsx src/scripts/test-api.ts",
+    "token:admin": "tsx src/scripts/generate-token-for-user.ts admin",
+    "token:student": "tsx src/scripts/generate-token-for-user.ts student",
+    "token:instructor": "tsx src/scripts/generate-token-for-user.ts instructor"
   },
   "keywords": ["flight", "weather", "scheduling", "ai"],
   "author": "",
