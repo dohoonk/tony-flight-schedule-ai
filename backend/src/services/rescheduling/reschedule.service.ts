@@ -109,7 +109,7 @@ export class RescheduleService {
       throw new Error(`Reschedule ${rescheduleId} not found`);
     }
 
-    if (reschedule.status !== 'PENDING') {
+    if (reschedule.status !== 'pending') {
       throw new Error(`Reschedule ${rescheduleId} is not pending`);
     }
 
