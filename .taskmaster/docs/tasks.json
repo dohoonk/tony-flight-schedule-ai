@@ -1,0 +1,872 @@
+{
+  "project": "Flight Schedule Pro - Weather Watch",
+  "version": "1.3",
+  "phases": [
+    {
+      "id": "phase-1",
+      "name": "Backend Foundation",
+      "status": "completed",
+      "steps": [
+        {
+          "id": "step-1.1",
+          "title": "Project setup - Initialize Node.js/TypeScript backend",
+          "status": "completed",
+          "description": "Set up backend project structure with TypeScript, Express, and basic configuration",
+          "acceptanceCriteria": [
+            "Project structure created",
+            "TypeScript configured",
+            "Express server running",
+            "Dependencies installed"
+          ]
+        },
+        {
+          "id": "step-1.2",
+          "title": "Database schema design with Prisma (PostgreSQL)",
+          "status": "completed",
+          "description": "Design and implement PostgreSQL schema with Prisma ORM",
+          "acceptanceCriteria": [
+            "Prisma schema defined",
+            "All models created (Students, Instructors, Flights, WeatherSnapshots, etc.)",
+            "Relationships established"
+          ]
+        },
+        {
+          "id": "step-1.3",
+          "title": "Basic Express server with health check",
+          "status": "completed",
+          "description": "Create Express server with health check endpoint",
+          "acceptanceCriteria": [
+            "Server starts successfully",
+            "Health check endpoint works",
+            "Database connection tested"
+          ]
+        },
+        {
+          "id": "step-1.4",
+          "title": "Environment configuration and .env.example",
+          "status": "completed",
+          "description": "Set up environment variable configuration",
+          "acceptanceCriteria": [
+            ".env.example created",
+            "Config module implemented",
+            "All required env vars documented"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-2",
+      "name": "Weather API Integration",
+      "status": "pending",
+      "steps": [
+        {
+          "id": "step-2.1",
+          "title": "METAR/TAF Service Integration",
+          "status": "pending",
+          "description": "Create METAR/TAF service to fetch airport weather data",
+          "tasks": [
+            "Create `services/weather/metar.service.ts`",
+            "Integrate AVWX or CheckWX API",
+            "Parse METAR data (ceiling, visibility, wind, thunderstorms)",
+            "Handle TAF forecasts",
+            "Test with sample airport codes"
+          ],
+          "acceptanceCriteria": [
+            "METAR service fetches data successfully",
+            "All weather fields parsed correctly",
+            "TAF forecasts handled",
+            "Error handling implemented"
+          ]
+        },
+        {
+          "id": "step-2.2",
+          "title": "OpenWeatherMap OneCall Integration",
+          "status": "pending",
+          "description": "Integrate OpenWeatherMap for corridor weather data",
+          "tasks": [
+            "Create `services/weather/openweather.service.ts`",
+            "Fetch weather for lat/lon coordinates",
+            "Extract temperature, dewpoint, cloud cover, visibility",
+            "Implement coordinate-hour caching (TTL 90 min)",
+            "Test with sample coordinates"
+          ],
+          "acceptanceCriteria": [
+            "OWM service fetches data successfully",
+            "Caching implemented with TTL",
+            "All required fields extracted",
+            "Error handling implemented"
+          ]
+        },
+        {
+          "id": "step-2.3",
+          "title": "Corridor Ceiling Estimation",
+          "status": "pending",
+          "description": "Implement FAA ceiling estimation formula for flight corridors",
+          "tasks": [
+            "Create `services/weather/ceiling-estimator.ts`",
+            "Implement FAA formula: `(Temp_C - Dewpoint_C) * 400`",
+            "Handle edge cases (negative values, missing data)",
+            "Unit tests for calculation accuracy"
+          ],
+          "acceptanceCriteria": [
+            "Formula implemented correctly",
+            "Edge cases handled",
+            "Unit tests passing",
+            "Documentation added"
+          ]
+        },
+        {
+          "id": "step-2.4",
+          "title": "Weather Service Integration Test",
+          "status": "pending",
+          "description": "Test complete weather integration with sample flight",
+          "tasks": [
+            "Create test script to fetch weather for sample flight",
+            "Test departure (METAR), corridor (OWM), arrival (METAR)",
+            "Verify ceiling estimation works correctly",
+            "Commit: 'Step 2: Weather API integration complete'"
+          ],
+          "acceptanceCriteria": [
+            "All weather sources work together",
+            "End-to-end test passes",
+            "Code committed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-3",
+      "name": "Weather Evaluation Engine",
+      "status": "pending",
+      "steps": [
+        {
+          "id": "step-3.1",
+          "title": "Safety Minimums Logic",
+          "status": "pending",
+          "description": "Implement training level safety minimums",
+          "tasks": [
+            "Create `services/weather/safety-minimums.ts`",
+            "Implement training level rules",
+            "Hard block conditions (thunderstorms, icing)",
+            "Unit tests for each training level"
+          ],
+          "acceptanceCriteria": [
+            "All training levels implemented",
+            "Rules match PRD specifications",
+            "Unit tests passing"
+          ]
+        },
+        {
+          "id": "step-3.2",
+          "title": "Risk Scoring System",
+          "status": "pending",
+          "description": "Implement risk scoring algorithm (0-100)",
+          "tasks": [
+            "Create `services/weather/risk-scorer.ts`",
+            "Score each segment (departure, corridor points, arrival) 0-100",
+            "Overall score = max(segment scores)",
+            "Risk tiers: 0-25 (Safe), 26-60 (Caution), 61+ (High Risk)",
+            "Unit tests for scoring logic"
+          ],
+          "acceptanceCriteria": [
+            "Scoring algorithm implemented",
+            "Risk tiers correctly assigned",
+            "Unit tests passing"
+          ]
+        },
+        {
+          "id": "step-3.3",
+          "title": "Weather Evaluation Service",
+          "status": "pending",
+          "description": "Orchestrate complete weather evaluation workflow",
+          "tasks": [
+            "Create `services/weather/evaluation.service.ts`",
+            "Orchestrate: fetch weather → estimate ceiling → apply minimums → score risk",
+            "Handle 24-hour evaluation window",
+            "Idempotent evaluation (prevent duplicate processing)",
+            "Integration test with sample flight data"
+          ],
+          "acceptanceCriteria": [
+            "Complete evaluation workflow works",
+            "24-hour window enforced",
+            "Idempotency ensured",
+            "Integration tests passing"
+          ]
+        },
+        {
+          "id": "step-3.4",
+          "title": "Weather Evaluation Test",
+          "status": "pending",
+          "description": "Comprehensive testing of evaluation engine",
+          "tasks": [
+            "Test with various weather scenarios",
+            "Verify risk scoring accuracy",
+            "Test edge cases (missing data, API failures)",
+            "Commit: 'Step 3: Weather evaluation engine complete'"
+          ],
+          "acceptanceCriteria": [
+            "All test scenarios pass",
+            "Edge cases handled",
+            "Code committed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-4",
+      "name": "Database & Data Models",
+      "status": "pending",
+      "steps": [
+        {
+          "id": "step-4.1",
+          "title": "Database Migration",
+          "status": "pending",
+          "description": "Run Prisma migrations to create database tables",
+          "tasks": [
+            "Run Prisma migration: `npm run db:migrate`",
+            "Verify all tables created correctly",
+            "Test database connection"
+          ],
+          "acceptanceCriteria": [
+            "All tables created",
+            "Database connection verified",
+            "Schema matches Prisma definition"
+          ]
+        },
+        {
+          "id": "step-4.2",
+          "title": "Seed Data Script",
+          "status": "pending",
+          "description": "Create seed data for development and testing",
+          "tasks": [
+            "Create `prisma/seed.ts`",
+            "Seed sample students (all training levels)",
+            "Seed sample instructors with availability",
+            "Seed sample flights with routes",
+            "Run seed and verify data"
+          ],
+          "acceptanceCriteria": [
+            "Seed script runs successfully",
+            "All sample data created",
+            "Data relationships verified"
+          ]
+        },
+        {
+          "id": "step-4.3",
+          "title": "Route Segment Generation",
+          "status": "pending",
+          "description": "Generate waypoints along flight corridors",
+          "tasks": [
+            "Create `services/routes/route-generator.ts`",
+            "Generate 5-15 waypoints along flight corridor",
+            "Store in `route_segments` table",
+            "Test with sample departure/arrival coordinates"
+          ],
+          "acceptanceCriteria": [
+            "Waypoints generated correctly",
+            "Stored in database",
+            "Tests passing"
+          ]
+        },
+        {
+          "id": "step-4.4",
+          "title": "Database Test",
+          "status": "pending",
+          "description": "Test all database operations",
+          "tasks": [
+            "Test CRUD operations for all models",
+            "Test relationships and cascades",
+            "Commit: 'Step 4: Database setup and seed data complete'"
+          ],
+          "acceptanceCriteria": [
+            "All CRUD operations work",
+            "Relationships verified",
+            "Code committed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-5",
+      "name": "Background Job System",
+      "status": "pending",
+      "steps": [
+        {
+          "id": "step-5.1",
+          "title": "Weather Monitoring Job",
+          "status": "pending",
+          "description": "Create background job to monitor weather for flights",
+          "tasks": [
+            "Create `jobs/weather-monitor.job.ts`",
+            "Query flights in 24-hour window",
+            "Process each flight through evaluation service",
+            "Store weather snapshots in database",
+            "Update flight risk scores"
+          ],
+          "acceptanceCriteria": [
+            "Job processes flights correctly",
+            "Weather snapshots stored",
+            "Risk scores updated"
+          ]
+        },
+        {
+          "id": "step-5.2",
+          "title": "Conflict Detection",
+          "status": "pending",
+          "description": "Detect high-risk flights and trigger rescheduling",
+          "tasks": [
+            "Create `services/conflicts/detector.ts`",
+            "Detect high-risk flights (score >= 61)",
+            "Apply escalation logic based on time before flight",
+            "Mark flights for rescheduling workflow"
+          ],
+          "acceptanceCriteria": [
+            "High-risk flights detected",
+            "Escalation logic applied",
+            "Flights marked for rescheduling"
+          ]
+        },
+        {
+          "id": "step-5.3",
+          "title": "Job Scheduler",
+          "status": "pending",
+          "description": "Set up hourly job execution",
+          "tasks": [
+            "Set up hourly job execution",
+            "Add manual trigger endpoint",
+            "Implement job logging and error handling",
+            "Test job execution"
+          ],
+          "acceptanceCriteria": [
+            "Jobs run hourly",
+            "Manual trigger works",
+            "Logging and error handling implemented"
+          ]
+        },
+        {
+          "id": "step-5.4",
+          "title": "Background Job Test",
+          "status": "pending",
+          "description": "Test complete background job system",
+          "tasks": [
+            "Run job manually with test data",
+            "Verify weather snapshots created",
+            "Verify risk scores updated",
+            "Commit: 'Step 5: Background weather monitoring complete'"
+          ],
+          "acceptanceCriteria": [
+            "Job runs successfully",
+            "All verifications pass",
+            "Code committed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-6",
+      "name": "PubSub Messaging (AWS SNS/SQS)",
+      "status": "pending",
+      "steps": [
+        {
+          "id": "step-6.1",
+          "title": "AWS SNS Setup",
+          "status": "pending",
+          "description": "Set up AWS SNS for event publishing",
+          "tasks": [
+            "Create `services/messaging/sns.service.ts`",
+            "Configure SNS client with AWS SDK",
+            "Create topic for flight events",
+            "Test topic creation and publishing"
+          ],
+          "acceptanceCriteria": [
+            "SNS client configured",
+            "Topic created",
+            "Publishing works"
+          ]
+        },
+        {
+          "id": "step-6.2",
+          "title": "Event Publishing",
+          "status": "pending",
+          "description": "Implement event publishing for all flight events",
+          "tasks": [
+            "Create `services/messaging/event-publisher.ts`",
+            "Implement events: flights.risk.updated, flights.conflict.created, reschedule.options.ready, reschedule.confirmed",
+            "Publish events from weather job and API endpoints"
+          ],
+          "acceptanceCriteria": [
+            "All events implemented",
+            "Events published correctly",
+            "Integration with services complete"
+          ]
+        },
+        {
+          "id": "step-6.3",
+          "title": "PubSub Integration Test",
+          "status": "pending",
+          "description": "Test PubSub messaging system",
+          "tasks": [
+            "Publish test events",
+            "Verify events appear in SNS",
+            "Test error handling",
+            "Commit: 'Step 6: PubSub messaging setup complete'"
+          ],
+          "acceptanceCriteria": [
+            "Events published successfully",
+            "Error handling works",
+            "Code committed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-7",
+      "name": "AI Rescheduling Service",
+      "status": "pending",
+      "steps": [
+        {
+          "id": "step-7.1",
+          "title": "OpenAI Integration",
+          "status": "pending",
+          "description": "Set up OpenAI client and prompt templates",
+          "tasks": [
+            "Create `services/ai/openai.service.ts`",
+            "Configure OpenAI client",
+            "Create prompt templates for rescheduling"
+          ],
+          "acceptanceCriteria": [
+            "OpenAI client configured",
+            "Prompt templates created",
+            "Client tested"
+          ]
+        },
+        {
+          "id": "step-7.2",
+          "title": "Reschedule Option Generator",
+          "status": "pending",
+          "description": "Generate 3 AI-powered reschedule options",
+          "tasks": [
+            "Create `services/rescheduling/ai-generator.ts`",
+            "Query instructor availability",
+            "Generate 3 candidate reschedule times",
+            "Consider training level requirements",
+            "Check weather minimums at new times",
+            "Use AI to provide reasoning for each option"
+          ],
+          "acceptanceCriteria": [
+            "3 valid options generated",
+            "AI reasoning provided",
+            "All constraints considered"
+          ]
+        },
+        {
+          "id": "step-7.3",
+          "title": "Reschedule Service",
+          "status": "pending",
+          "description": "Handle reschedule confirmation and updates",
+          "tasks": [
+            "Create `services/rescheduling/reschedule.service.ts`",
+            "Store reschedule options in database",
+            "Handle operator confirmation",
+            "Update flight schedule",
+            "Trigger notifications"
+          ],
+          "acceptanceCriteria": [
+            "Options stored correctly",
+            "Confirmation workflow works",
+            "Schedule updated",
+            "Notifications triggered"
+          ]
+        },
+        {
+          "id": "step-7.4",
+          "title": "AI Rescheduling Test",
+          "status": "pending",
+          "description": "Test complete AI rescheduling workflow",
+          "tasks": [
+            "Test with sample high-risk flight",
+            "Verify 3 valid options generated",
+            "Test confirmation workflow",
+            "Commit: 'Step 7: AI rescheduling service complete'"
+          ],
+          "acceptanceCriteria": [
+            "All tests pass",
+            "Workflow verified",
+            "Code committed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-8",
+      "name": "Notification System",
+      "status": "pending",
+      "steps": [
+        {
+          "id": "step-8.1",
+          "title": "Email Service (SendGrid)",
+          "status": "pending",
+          "description": "Implement email notifications via SendGrid",
+          "tasks": [
+            "Create `services/notifications/email.service.ts`",
+            "Configure SendGrid client",
+            "Create email templates",
+            "Send test emails"
+          ],
+          "acceptanceCriteria": [
+            "SendGrid configured",
+            "Templates created",
+            "Test emails sent successfully"
+          ]
+        },
+        {
+          "id": "step-8.2",
+          "title": "SMS Service (Twilio)",
+          "status": "pending",
+          "description": "Implement SMS notifications via Twilio",
+          "tasks": [
+            "Create `services/notifications/sms.service.ts`",
+            "Configure Twilio client",
+            "Send test SMS"
+          ],
+          "acceptanceCriteria": [
+            "Twilio configured",
+            "Test SMS sent successfully"
+          ]
+        },
+        {
+          "id": "step-8.3",
+          "title": "Notification Orchestrator",
+          "status": "pending",
+          "description": "Implement notification escalation logic",
+          "tasks": [
+            "Create `services/notifications/orchestrator.ts`",
+            "Implement escalation logic",
+            "Log all notifications in database"
+          ],
+          "acceptanceCriteria": [
+            "Escalation logic implemented",
+            "Notifications logged",
+            "All scenarios handled"
+          ]
+        },
+        {
+          "id": "step-8.4",
+          "title": "Notification Test",
+          "status": "pending",
+          "description": "Test complete notification system",
+          "tasks": [
+            "Test email sending",
+            "Test SMS sending",
+            "Test escalation logic",
+            "Commit: 'Step 8: Notification system complete'"
+          ],
+          "acceptanceCriteria": [
+            "All notification types work",
+            "Escalation tested",
+            "Code committed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-9",
+      "name": "REST API Endpoints",
+      "status": "pending",
+      "steps": [
+        {
+          "id": "step-9.1",
+          "title": "Authentication Middleware",
+          "status": "pending",
+          "description": "Implement JWT authentication",
+          "tasks": [
+            "Create `api/middleware/auth.ts`",
+            "JWT token validation",
+            "Role-based access control",
+            "Test authentication"
+          ],
+          "acceptanceCriteria": [
+            "JWT validation works",
+            "RBAC implemented",
+            "Tests passing"
+          ]
+        },
+        {
+          "id": "step-9.2",
+          "title": "Flight Endpoints",
+          "status": "pending",
+          "description": "Create CRUD endpoints for flights",
+          "tasks": [
+            "GET /api/flights - List flights (with filters)",
+            "GET /api/flights/:id - Get flight details",
+            "POST /api/flights - Create flight",
+            "PUT /api/flights/:id - Update flight",
+            "DELETE /api/flights/:id - Cancel flight",
+            "Test all endpoints"
+          ],
+          "acceptanceCriteria": [
+            "All endpoints implemented",
+            "Tests passing",
+            "Error handling implemented"
+          ]
+        },
+        {
+          "id": "step-9.3",
+          "title": "Weather Endpoints",
+          "status": "pending",
+          "description": "Create weather-related endpoints",
+          "tasks": [
+            "GET /api/flights/:id/weather - Get current weather evaluation",
+            "POST /api/flights/:id/weather/refresh - Manual weather refresh",
+            "Test endpoints"
+          ],
+          "acceptanceCriteria": [
+            "Endpoints implemented",
+            "Tests passing"
+          ]
+        },
+        {
+          "id": "step-9.4",
+          "title": "Reschedule Endpoints",
+          "status": "pending",
+          "description": "Create rescheduling endpoints",
+          "tasks": [
+            "GET /api/flights/:id/reschedule-options - Get AI suggestions",
+            "POST /api/flights/:id/reschedule/confirm - Confirm reschedule",
+            "Test endpoints"
+          ],
+          "acceptanceCriteria": [
+            "Endpoints implemented",
+            "Tests passing"
+          ]
+        },
+        {
+          "id": "step-9.5",
+          "title": "API Integration Test",
+          "status": "pending",
+          "description": "Comprehensive API testing",
+          "tasks": [
+            "Test all endpoints with Postman/curl",
+            "Verify stateless behavior",
+            "Test error handling",
+            "Commit: 'Step 9: REST API endpoints complete'"
+          ],
+          "acceptanceCriteria": [
+            "All endpoints tested",
+            "Stateless behavior verified",
+            "Code committed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-10",
+      "name": "Frontend Dashboard",
+      "status": "pending",
+      "steps": [
+        {
+          "id": "step-10.1",
+          "title": "React Project Setup",
+          "status": "pending",
+          "description": "Initialize React frontend project",
+          "tasks": [
+            "Initialize React + TypeScript project",
+            "Configure build tools (Vite/Webpack)",
+            "Set up routing",
+            "Install UI library (Material-UI or Tailwind)"
+          ],
+          "acceptanceCriteria": [
+            "Project initialized",
+            "Build tools configured",
+            "Routing set up"
+          ]
+        },
+        {
+          "id": "step-10.2",
+          "title": "API Client",
+          "status": "pending",
+          "description": "Create API client for backend communication",
+          "tasks": [
+            "Create `services/api/client.ts`",
+            "Configure axios with JWT auth",
+            "Create API service functions",
+            "Test API connection"
+          ],
+          "acceptanceCriteria": [
+            "API client created",
+            "JWT auth configured",
+            "Connection tested"
+          ]
+        },
+        {
+          "id": "step-10.3",
+          "title": "Dashboard Layout",
+          "status": "pending",
+          "description": "Create main dashboard layout",
+          "tasks": [
+            "Create main dashboard page",
+            "Flight list component",
+            "Risk indicator components",
+            "Navigation structure",
+            "Test layout"
+          ],
+          "acceptanceCriteria": [
+            "Layout created",
+            "Components working",
+            "Navigation functional"
+          ]
+        },
+        {
+          "id": "step-10.4",
+          "title": "Flight List & Details",
+          "status": "pending",
+          "description": "Implement flight display and details",
+          "tasks": [
+            "Display flights with status and risk levels",
+            "Filter and sort functionality",
+            "Flight detail modal/page",
+            "Test UI"
+          ],
+          "acceptanceCriteria": [
+            "Flights displayed correctly",
+            "Filtering works",
+            "Details view functional"
+          ]
+        },
+        {
+          "id": "step-10.5",
+          "title": "Real-time Updates (PubSub Client)",
+          "status": "pending",
+          "description": "Implement real-time updates via PubSub",
+          "tasks": [
+            "Set up WebSocket or SNS subscription client",
+            "Listen for `flights.risk.updated` events",
+            "Update UI in real-time",
+            "Test real-time updates"
+          ],
+          "acceptanceCriteria": [
+            "PubSub client connected",
+            "Real-time updates work",
+            "UI updates correctly"
+          ]
+        },
+        {
+          "id": "step-10.6",
+          "title": "Reschedule UI",
+          "status": "pending",
+          "description": "Create rescheduling user interface",
+          "tasks": [
+            "Display reschedule options",
+            "Show AI reasoning",
+            "Confirmation workflow",
+            "Test reschedule flow"
+          ],
+          "acceptanceCriteria": [
+            "UI created",
+            "Workflow functional",
+            "Tests passing"
+          ]
+        },
+        {
+          "id": "step-10.7",
+          "title": "Frontend Test",
+          "status": "pending",
+          "description": "Comprehensive frontend testing",
+          "tasks": [
+            "Manual testing of all UI flows",
+            "Test real-time updates",
+            "Test responsive design",
+            "Commit: 'Step 10: Frontend dashboard complete'"
+          ],
+          "acceptanceCriteria": [
+            "All flows tested",
+            "Responsive design verified",
+            "Code committed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-11",
+      "name": "Testing & Documentation",
+      "status": "pending",
+      "steps": [
+        {
+          "id": "step-11.1",
+          "title": "Unit Tests",
+          "status": "pending",
+          "description": "Write comprehensive unit tests",
+          "tasks": [
+            "Test weather services",
+            "Test evaluation logic",
+            "Test risk scoring",
+            "Achieve >80% coverage"
+          ],
+          "acceptanceCriteria": [
+            "Unit tests written",
+            "Coverage >80%",
+            "All tests passing"
+          ]
+        },
+        {
+          "id": "step-11.2",
+          "title": "Integration Tests",
+          "status": "pending",
+          "description": "Write integration tests",
+          "tasks": [
+            "Test API endpoints",
+            "Test background jobs",
+            "Test notification flows"
+          ],
+          "acceptanceCriteria": [
+            "Integration tests written",
+            "All tests passing"
+          ]
+        },
+        {
+          "id": "step-11.3",
+          "title": "End-to-End Test",
+          "status": "pending",
+          "description": "Test complete workflow",
+          "tasks": [
+            "Full workflow: Create flight → Weather conflict → AI reschedule → Confirm",
+            "Verify all components work together"
+          ],
+          "acceptanceCriteria": [
+            "E2E test passes",
+            "Workflow verified"
+          ]
+        },
+        {
+          "id": "step-11.4",
+          "title": "Documentation",
+          "status": "pending",
+          "description": "Complete project documentation",
+          "tasks": [
+            "Update README with setup instructions",
+            "API documentation",
+            "Environment variables guide",
+            "Deployment guide"
+          ],
+          "acceptanceCriteria": [
+            "Documentation complete",
+            "All guides written"
+          ]
+        },
+        {
+          "id": "step-11.5",
+          "title": "Final Commit",
+          "status": "pending",
+          "description": "Final project commit",
+          "tasks": [
+            "Commit: 'Step 11: Testing and documentation complete'"
+          ],
+          "acceptanceCriteria": [
+            "Code committed"
+          ]
+        }
+      ]
+    }
+  ]
+}
+
