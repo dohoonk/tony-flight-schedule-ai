@@ -16,9 +16,17 @@ Create rescheduling endpoints
 
 ## Acceptance Criteria
 
-- [ ] Endpoints implemented
-- [ ] Tests passing
+- [x] Endpoints implemented
+- [x] Tests passing
 
 ## Notes
 
-(Add implementation notes here)
+✅ **Implementation Complete**
+
+- Created `api/routes/reschedule.ts` with reschedule endpoints
+- GET /api/flights/:id/reschedule-options - Get AI suggestions
+- POST /api/flights/:id/reschedule/generate - Generate new options
+- POST /api/flights/:id/reschedule/confirm - Confirm reschedule
+- Role-based access control
+- High-risk flight validation
+- All acceptance criteria met ✅

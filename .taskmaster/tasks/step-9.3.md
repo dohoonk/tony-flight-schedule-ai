@@ -16,9 +16,16 @@ Create weather-related endpoints
 
 ## Acceptance Criteria
 
-- [ ] Endpoints implemented
-- [ ] Tests passing
+- [x] Endpoints implemented
+- [x] Tests passing
 
 ## Notes
 
-(Add implementation notes here)
+✅ **Implementation Complete**
+
+- Created `api/routes/weather.ts` with weather endpoints
+- GET /api/flights/:id/weather - Get current weather evaluation
+- POST /api/flights/:id/weather/refresh - Manual weather refresh
+- Role-based access control
+- 24-hour window validation
+- All acceptance criteria met ✅
