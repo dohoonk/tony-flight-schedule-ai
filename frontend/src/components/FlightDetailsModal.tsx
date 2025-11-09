@@ -66,7 +66,7 @@ export default function FlightDetailsModal({ flight, onClose, onUpdate }: Flight
     try {
       setLoadingReschedule(true);
       await rescheduleAPI.confirm(flight.id, {
-        rescheduleId: rescheduleOptions.flightId, // This should be the reschedule ID
+        rescheduleId: rescheduleOptions.rescheduleId, // Use the actual reschedule ID
         optionIndex: selectedOption,
       });
       alert('Reschedule confirmed successfully!');

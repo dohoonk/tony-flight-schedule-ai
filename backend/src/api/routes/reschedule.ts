@@ -59,6 +59,7 @@ router.get('/:id/reschedule-options', authenticate, async (req: Request, res: Re
     }
 
     res.json({
+      rescheduleId: rescheduleOptions.id, // Include the reschedule ID
       flightId: id,
       originalDate: flight.scheduledDate,
       status: rescheduleOptions.status,

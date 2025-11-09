@@ -9,6 +9,7 @@ export interface RescheduleOption {
 }
 
 export interface RescheduleOptionsResponse {
+  rescheduleId: string; // The reschedule record ID
   flightId: string;
   originalDate: string;
   status: string;
