@@ -72,11 +72,12 @@ async function main() {
   // Instructor 1: Available weekdays 9 AM - 5 PM
   for (let day = 1; day <= 5; day++) {
     // Monday (1) to Friday (5)
+    // Use a fixed date (2024-01-01) for recurring availability - only time matters
     await prisma.availabilityWindow.create({
       data: {
         instructorId: instructor1.id,
-        startTime: new Date(`2024-01-${day + 1}T09:00:00Z`),
-        endTime: new Date(`2024-01-${day + 1}T17:00:00Z`),
+        startTime: new Date('2024-01-01T09:00:00Z'),
+        endTime: new Date('2024-01-01T17:00:00Z'),
         dayOfWeek: day,
         isRecurring: true,
       },
@@ -86,11 +87,12 @@ async function main() {
   // Instructor 2: Available weekends 10 AM - 3 PM
   for (let day = 0; day <= 6; day += 6) {
     // Sunday (0) and Saturday (6)
+    // Use a fixed date for recurring availability - only time matters
     await prisma.availabilityWindow.create({
       data: {
         instructorId: instructor2.id,
-        startTime: new Date(`2024-01-${day === 0 ? 1 : 7}T10:00:00Z`),
-        endTime: new Date(`2024-01-${day === 0 ? 1 : 7}T15:00:00Z`),
+        startTime: new Date('2024-01-01T10:00:00Z'),
+        endTime: new Date('2024-01-01T15:00:00Z'),
         dayOfWeek: day,
         isRecurring: true,
       },
