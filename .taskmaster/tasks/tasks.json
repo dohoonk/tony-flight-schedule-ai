@@ -237,11 +237,24 @@
         "details": "All weather evaluations are logged to the WeatherSnapshot table in the database. Developed WeatherAnalyticsService with methods to get evaluation statistics, flight risk trends, and high-risk patterns. Created REST API endpoints at /api/analytics/weather/* with authentication for admin/instructor roles. Placeholder for accuracy metrics to be enhanced with actual flight outcomes.",
         "testStrategy": "Verify that all evaluations are logged correctly in the WeatherSnapshot table. Use the comprehensive test script to demonstrate analytics features and ensure logging accuracy.",
         "subtasks": []
+      },
+      {
+        "id": 12,
+        "title": "Migrate Frontend to Material UI",
+        "description": "Replace Tailwind CSS with Material UI and update all components to use MUI components and theming.",
+        "details": "Begin by removing Tailwind CSS from the project dependencies. Install Material UI (MUI) and configure the project to use MUI's styling system. Update the Dashboard, FlightCard, FlightDetailsModal, and RiskIndicator components to use MUI components. Implement a custom MUI theme to align with the flight schedule brand colors. Replace existing tables with MUI's DataGrid, integrate DatePicker for scheduling, and use MUI Charts for analytics visualization. Add Snackbar for notifications. Ensure all components are responsive and meet accessibility standards. Refactor CSS to use MUI's styling solution, ensuring consistent design across the application.",
+        "testStrategy": "Verify that all components render correctly with the new MUI components and styling. Test the DataGrid for correct data display and interaction. Ensure the DatePicker functions as expected for scheduling. Validate that the Charts display analytics data accurately. Check that the Snackbar appears for notifications. Conduct accessibility testing to ensure compliance with standards. Perform responsive design testing on various devices and screen sizes. Execute end-to-end UI flow tests to confirm that all interactions work seamlessly after the migration.",
+        "status": "in-progress",
+        "dependencies": [
+          7
+        ],
+        "priority": "medium",
+        "subtasks": []
       }
     ],
     "metadata": {
       "created": "2025-11-09T20:36:31.302Z",
-      "updated": "2025-11-09T22:09:23.255Z",
+      "updated": "2025-11-09T22:15:38.455Z",
       "description": "Tasks for master context"
     }
   }

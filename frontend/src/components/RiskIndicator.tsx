@@ -1,3 +1,5 @@
+import { Chip } from '@mui/material';
+
 interface RiskIndicatorProps {
   level?: string;
   score?: number;
@@ -5,16 +7,16 @@ interface RiskIndicatorProps {
 }
 
 export default function RiskIndicator({ level, score, size = 'md' }: RiskIndicatorProps) {
-  const getRiskColor = (riskLevel?: string) => {
+  const getRiskColor = (riskLevel?: string): 'error' | 'warning' | 'success' | 'default' => {
     switch (riskLevel) {
       case 'HIGH_RISK':
-        return 'bg-red-600 text-white';
+        return 'error';
       case 'CAUTION':
-        return 'bg-yellow-500 text-white';
+        return 'warning';
       case 'SAFE':
-        return 'bg-green-500 text-white';
+        return 'success';
       default:
-        return 'bg-gray-400 text-white';
+        return 'default';
     }
   };
 
@@ -31,19 +33,17 @@ export default function RiskIndicator({ level, score, size = 'md' }: RiskIndicat
     }
   };
 
-  const sizeClasses = {
-    sm: 'px-2 py-1 text-xs',
-    md: 'px-3 py-1.5 text-sm',
-    lg: 'px-4 py-2 text-base',
-  };
+  const chipSize = size === 'sm' ? 'small' : size === 'lg' ? 'medium' : 'small';
 
   return (
-    <div className={`inline-flex items-center gap-2 rounded-full font-semibold ${getRiskColor(level)} ${sizeClasses[size]}`}>
-      <span>{getRiskLabel(level)}</span>
-      {score !== undefined && (
-        <span className="opacity-90">({score})</span>
-      )}
-    </div>
+    <Chip
+      label={`${getRiskLabel(level)}${score !== undefined ? ` (${score})` : ''}`}
+      color={getRiskColor(level)}
+      size={chipSize}
+      sx={{
+        fontWeight: 600,
+      }}
+    />
   );
 }
 
