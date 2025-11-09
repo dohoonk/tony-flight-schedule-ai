@@ -20,7 +20,8 @@
     "test:routes": "tsx src/scripts/test-route-generator.ts",
     "test:db-ops": "tsx src/scripts/test-database-operations.ts",
     "test:jobs": "tsx src/scripts/test-background-jobs.ts",
-    "test:sns": "tsx src/scripts/test-sns.ts"
+    "test:sns": "tsx src/scripts/test-sns.ts",
+    "test:pubsub": "tsx src/scripts/test-pubsub-integration.ts"
   },
   "keywords": ["flight", "weather", "scheduling", "ai"],
   "author": "",
