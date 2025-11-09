@@ -3,6 +3,7 @@ import { ThemeProvider, CssBaseline } from '@mui/material'
 import { LocalizationProvider } from '@mui/x-date-pickers'
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 import Dashboard from './pages/Dashboard'
+import Analytics from './pages/Analytics'
 import { theme } from './theme/theme'
 import './App.css'
 
@@ -20,6 +21,7 @@ function App() {
           <div className="App">
             <Routes>
               <Route path="/" element={<Dashboard />} />
+              <Route path="/analytics" element={<Analytics />} />
               <Route path="*" element={<Dashboard />} />
             </Routes>
           </div>

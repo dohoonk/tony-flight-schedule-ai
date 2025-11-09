@@ -16,16 +16,35 @@ import {
   Alert,
   CircularProgress,
   Paper,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
+import ViewModuleIcon from '@mui/icons-material/ViewModule';
+import TableChartIcon from '@mui/icons-material/TableChart';
 import { flightAPI, Flight } from '../services/api/flights';
 import FlightCard from '../components/FlightCard';
+import FlightsDataGrid from '../components/FlightsDataGrid';
 import RiskIndicator from '../components/RiskIndicator';
+import FlightDetailsModal from '../components/FlightDetailsModal';
+import CreateFlightDialog from '../components/CreateFlightDialog';
 import { apiClient } from '../services/api/client';
+import { weatherAPI } from '../services/api/weather';
+import { useNavigate } from 'react-router-dom';
+import AddIcon from '@mui/icons-material/Add';
+import AnalyticsIcon from '@mui/icons-material/Analytics';
+
+type ViewMode = 'cards' | 'table';
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const [flights, setFlights] = useState<Flight[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>('cards');
+  const [selectedFlight, setSelectedFlight] = useState<Flight | null>(null);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [students, setStudents] = useState<Array<{ id: string; name: string; email: string; trainingLevel: string }>>([]);
+  const [instructors, setInstructors] = useState<Array<{ id: string; name: string; email: string }>>([]);
   const [filters, setFilters] = useState({
     status: '',
     riskLevel: '',
@@ -35,8 +54,27 @@ export default function Dashboard() {
     // Only load flights if authenticated
     if (apiClient.isAuthenticated()) {
       loadFlights();
+      loadStudentsAndInstructors();
     }
   }, [filters]);
+
+  const loadStudentsAndInstructors = async () => {
+    // Extract unique students and instructors from flights
+    const uniqueStudents = new Map<string, { id: string; name: string; email: string; trainingLevel: string }>();
+    const uniqueInstructors = new Map<string, { id: string; name: string; email: string }>();
+
+    flights.forEach((flight) => {
+      if (flight.student) {
+        uniqueStudents.set(flight.student.id, flight.student);
+      }
+      if (flight.instructor) {
+        uniqueInstructors.set(flight.instructor.id, flight.instructor);
+      }
+    });
+
+    setStudents(Array.from(uniqueStudents.values()));
+    setInstructors(Array.from(uniqueInstructors.values()));
+  };
 
   const loadFlights = async () => {
     try {
@@ -157,14 +195,43 @@ export default function Dashboard() {
               Weather Watch Dashboard
             </Typography>
           </Box>
+          {apiClient.isAuthenticated() && (
+            <>
+              <Button
+                color="inherit"
+                startIcon={<AddIcon />}
+                onClick={() => setCreateDialogOpen(true)}
+                sx={{ mr: 1 }}
+              >
+                Create Flight
+              </Button>
+              <Button
+                color="inherit"
+                startIcon={<AnalyticsIcon />}
+                onClick={() => navigate('/analytics')}
+                sx={{ mr: 1 }}
+              >
+                Analytics
+              </Button>
+            </>
+          )}
           <Button
             color="inherit"
             onClick={() => {
-              apiClient.clearToken();
-              window.location.reload();
+              if (apiClient.isAuthenticated()) {
+                apiClient.clearToken();
+                window.location.reload();
+              } else {
+                const token = prompt('Enter JWT token:');
+                if (token) {
+                  apiClient.setToken(token);
+                  loadFlights();
+                  loadStudentsAndInstructors();
+                }
+              }
             }}
           >
-            Logout
+            {apiClient.isAuthenticated() ? 'Logout' : 'Authenticate'}
           </Button>
         </Toolbar>
       </AppBar>
@@ -238,37 +305,56 @@ export default function Dashboard() {
         {/* Filters */}
         <Card sx={{ mb: 3 }}>
           <CardContent>
-            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-              <FormControl size="small" sx={{ minWidth: 150 }}>
-                <InputLabel>Status</InputLabel>
-                <Select
-                  value={filters.status}
-                  label="Status"
-                  onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-                >
-                  <MenuItem value="">All Statuses</MenuItem>
-                  <MenuItem value="SCHEDULED">Scheduled</MenuItem>
-                  <MenuItem value="CONFIRMED">Confirmed</MenuItem>
-                  <MenuItem value="CANCELLED">Cancelled</MenuItem>
-                  <MenuItem value="RESCHEDULED">Rescheduled</MenuItem>
-                </Select>
-              </FormControl>
-              <FormControl size="small" sx={{ minWidth: 150 }}>
-                <InputLabel>Risk Level</InputLabel>
-                <Select
-                  value={filters.riskLevel}
-                  label="Risk Level"
-                  onChange={(e) => setFilters({ ...filters, riskLevel: e.target.value })}
-                >
-                  <MenuItem value="">All Risk Levels</MenuItem>
-                  <MenuItem value="HIGH_RISK">High Risk</MenuItem>
-                  <MenuItem value="CAUTION">Caution</MenuItem>
-                  <MenuItem value="SAFE">Safe</MenuItem>
-                </Select>
-              </FormControl>
-              <Button variant="contained" onClick={loadFlights}>
-                Refresh
-              </Button>
+            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+                <FormControl size="small" sx={{ minWidth: 150 }}>
+                  <InputLabel>Status</InputLabel>
+                  <Select
+                    value={filters.status}
+                    label="Status"
+                    onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                  >
+                    <MenuItem value="">All Statuses</MenuItem>
+                    <MenuItem value="SCHEDULED">Scheduled</MenuItem>
+                    <MenuItem value="CONFIRMED">Confirmed</MenuItem>
+                    <MenuItem value="CANCELLED">Cancelled</MenuItem>
+                    <MenuItem value="RESCHEDULED">Rescheduled</MenuItem>
+                  </Select>
+                </FormControl>
+                <FormControl size="small" sx={{ minWidth: 150 }}>
+                  <InputLabel>Risk Level</InputLabel>
+                  <Select
+                    value={filters.riskLevel}
+                    label="Risk Level"
+                    onChange={(e) => setFilters({ ...filters, riskLevel: e.target.value })}
+                  >
+                    <MenuItem value="">All Risk Levels</MenuItem>
+                    <MenuItem value="HIGH_RISK">High Risk</MenuItem>
+                    <MenuItem value="CAUTION">Caution</MenuItem>
+                    <MenuItem value="SAFE">Safe</MenuItem>
+                  </Select>
+                </FormControl>
+                <Button variant="contained" onClick={loadFlights}>
+                  Refresh
+                </Button>
+              </Box>
+              <ToggleButtonGroup
+                value={viewMode}
+                exclusive
+                onChange={(e, newView) => {
+                  if (newView !== null) setViewMode(newView);
+                }}
+                size="small"
+              >
+                <ToggleButton value="cards" aria-label="card view">
+                  <ViewModuleIcon sx={{ mr: 1 }} />
+                  Cards
+                </ToggleButton>
+                <ToggleButton value="table" aria-label="table view">
+                  <TableChartIcon sx={{ mr: 1 }} />
+                  Table
+                </ToggleButton>
+              </ToggleButtonGroup>
             </Box>
           </CardContent>
         </Card>
@@ -315,17 +401,61 @@ export default function Dashboard() {
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               Showing {filteredFlights.length} of {flights.length} flights
             </Typography>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {filteredFlights.map((flight) => {
-                console.log('🎫 Rendering flight:', flight.id, flight.departureLocation, '→', flight.arrivalLocation);
-                return (
-                  <FlightCard key={flight.id} flight={flight} onUpdate={loadFlights} />
-                );
-              })}
-            </Box>
+            {viewMode === 'cards' ? (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {filteredFlights.map((flight) => {
+                  console.log('🎫 Rendering flight:', flight.id, flight.departureLocation, '→', flight.arrivalLocation);
+                  return (
+                    <FlightCard key={flight.id} flight={flight} onUpdate={loadFlights} />
+                  );
+                })}
+              </Box>
+            ) : (
+              <Card>
+                <CardContent>
+                  <FlightsDataGrid
+                    flights={filteredFlights}
+                    loading={loading}
+                    onViewDetails={(flight) => setSelectedFlight(flight)}
+                    onRefreshWeather={async (flightId) => {
+                      try {
+                        await weatherAPI.refresh(flightId);
+                        await loadFlights();
+                      } catch (error) {
+                        console.error('Error refreshing weather:', error);
+                      }
+                    }}
+                  />
+                </CardContent>
+              </Card>
+            )}
           </Box>
         )}
       </Container>
+
+      {/* Flight Details Modal */}
+      {selectedFlight && (
+        <FlightDetailsModal
+          flight={selectedFlight}
+          onClose={() => setSelectedFlight(null)}
+          onUpdate={() => {
+            loadFlights();
+            setSelectedFlight(null);
+          }}
+        />
+      )}
+
+      {/* Create Flight Dialog */}
+      <CreateFlightDialog
+        open={createDialogOpen}
+        onClose={() => setCreateDialogOpen(false)}
+        onSuccess={() => {
+          loadFlights();
+          loadStudentsAndInstructors();
+        }}
+        students={students}
+        instructors={instructors}
+      />
     </Box>
   );
 }
