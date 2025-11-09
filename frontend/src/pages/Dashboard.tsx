@@ -3,8 +3,6 @@ import {
   Container,
   Box,
   Typography,
-  AppBar,
-  Toolbar,
   Button,
   Card,
   CardContent,
@@ -18,9 +16,14 @@ import {
   Paper,
   ToggleButton,
   ToggleButtonGroup,
+  Stack,
+  Chip,
 } from '@mui/material';
 import ViewModuleIcon from '@mui/icons-material/ViewModule';
 import TableChartIcon from '@mui/icons-material/TableChart';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import FilterListIcon from '@mui/icons-material/FilterList';
+import AddIcon from '@mui/icons-material/Add';
 import { flightAPI, Flight } from '../services/api/flights';
 import FlightCard from '../components/FlightCard';
 import FlightsDataGrid from '../components/FlightsDataGrid';
@@ -29,14 +32,10 @@ import FlightDetailsModal from '../components/FlightDetailsModal';
 import CreateFlightDialog from '../components/CreateFlightDialog';
 import { apiClient } from '../services/api/client';
 import { weatherAPI } from '../services/api/weather';
-import { useNavigate } from 'react-router-dom';
-import AddIcon from '@mui/icons-material/Add';
-import AnalyticsIcon from '@mui/icons-material/Analytics';
 
 type ViewMode = 'cards' | 'table';
 
 export default function Dashboard() {
-  const navigate = useNavigate();
   const [flights, setFlights] = useState<Flight[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -144,100 +143,71 @@ export default function Dashboard() {
 
   if (!apiClient.isAuthenticated()) {
     return (
-      <Box
-        sx={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          bgcolor: 'background.default',
-        }}
-      >
-        <Paper sx={{ p: 4, textAlign: 'center', maxWidth: 500 }}>
-          <Typography variant="h4" component="h2" gutterBottom>
+      <Container maxWidth="sm" sx={{ py: 8 }}>
+        <Paper 
+          elevation={0}
+          sx={{ 
+            p: 4, 
+            textAlign: 'center', 
+            borderRadius: 3,
+            border: 1,
+            borderColor: 'divider',
+          }}
+        >
+          <Typography variant="h4" component="h2" gutterBottom fontWeight={600}>
             Authentication Required
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-            Please set your authentication token to view flights.
+            Please authenticate to view and manage your flight schedules.
           </Typography>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Button
-              variant="contained"
-              onClick={() => {
-                const testToken = prompt('Enter JWT token (get it with: cd backend && npm run test:auth):');
-                if (testToken) {
-                  apiClient.setToken(testToken);
-                  loadFlights();
-                }
-              }}
-            >
-              Set Token
-            </Button>
-            <Typography variant="caption" color="text.secondary">
-              💡 Run <code style={{ background: '#f5f5f5', padding: '2px 4px', borderRadius: '4px' }}>cd backend && npm run test:auth</code> to generate a token
-            </Typography>
-          </Box>
+          <Button
+            variant="contained"
+            size="large"
+            onClick={() => {
+              const testToken = prompt('Enter JWT token (get it with: cd backend && npm run test:auth):');
+              if (testToken) {
+                apiClient.setToken(testToken);
+                loadFlights();
+              }
+            }}
+            sx={{ mb: 2 }}
+          >
+            Authenticate
+          </Button>
+          <Typography variant="caption" color="text.secondary" display="block">
+            💡 Run <code style={{ background: '#f5f5f5', padding: '2px 4px', borderRadius: '4px' }}>cd backend && npm run test:auth</code> to generate a token
+          </Typography>
         </Paper>
-      </Box>
+      </Container>
     );
   }
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
-      {/* Header */}
-      <AppBar position="static" elevation={1} sx={{ bgcolor: 'background.paper', color: 'text.primary' }}>
-        <Toolbar>
-          <Box sx={{ flexGrow: 1 }}>
-            <Typography variant="h5" component="h1" fontWeight="bold">
-              Flight Schedule Pro
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Weather Watch Dashboard
-            </Typography>
-          </Box>
-          {apiClient.isAuthenticated() && (
-            <>
-              <Button
-                color="inherit"
-                startIcon={<AddIcon />}
-                onClick={() => setCreateDialogOpen(true)}
-                sx={{ mr: 1 }}
-              >
-                Create Flight
-              </Button>
-              <Button
-                color="inherit"
-                startIcon={<AnalyticsIcon />}
-                onClick={() => navigate('/analytics')}
-                sx={{ mr: 1 }}
-              >
-                Analytics
-              </Button>
-            </>
-          )}
-          <Button
-            color="inherit"
-            onClick={() => {
-              if (apiClient.isAuthenticated()) {
-                apiClient.clearToken();
-                window.location.reload();
-              } else {
-                const token = prompt('Enter JWT token:');
-                if (token) {
-                  apiClient.setToken(token);
-                  loadFlights();
-                  loadStudentsAndInstructors();
-                }
-              }
-            }}
-          >
-            {apiClient.isAuthenticated() ? 'Logout' : 'Authenticate'}
-          </Button>
-        </Toolbar>
-      </AppBar>
 
       {/* Main Content */}
       <Container maxWidth="xl" sx={{ py: 4 }}>
+        {/* Page Header */}
+        <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
+          <Box>
+            <Typography variant="h4" component="h1" gutterBottom fontWeight={700}>
+              Flight Dashboard
+            </Typography>
+            <Typography variant="body1" color="text.secondary">
+              Monitor and manage your flight schedules with real-time weather risk assessment
+            </Typography>
+          </Box>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => setCreateDialogOpen(true)}
+            size="large"
+            sx={{ alignSelf: 'flex-start' }}
+          >
+            Create Flight
+          </Button>
+        </Box>
+
         {/* Risk Summary */}
         <Grid container spacing={3} sx={{ mb: 4 }}>
           <Grid item xs={12} md={4}>
@@ -302,13 +272,23 @@ export default function Dashboard() {
           </Grid>
         </Grid>
 
-        {/* Filters */}
-        <Card sx={{ mb: 3 }}>
+        {/* Filters and Controls */}
+        <Card elevation={0} sx={{ mb: 3, border: 1, borderColor: 'divider' }}>
           <CardContent>
-            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-                <FormControl size="small" sx={{ minWidth: 150 }}>
-                  <InputLabel>Status</InputLabel>
+            <Stack 
+              direction={{ xs: 'column', md: 'row' }} 
+              spacing={2} 
+              alignItems={{ xs: 'stretch', md: 'center' }}
+              justifyContent="space-between"
+            >
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ flexGrow: 1 }}>
+                <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 150 } }}>
+                  <InputLabel>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <FilterListIcon fontSize="small" />
+                      Status
+                    </Box>
+                  </InputLabel>
                   <Select
                     value={filters.status}
                     label="Status"
@@ -321,7 +301,7 @@ export default function Dashboard() {
                     <MenuItem value="RESCHEDULED">Rescheduled</MenuItem>
                   </Select>
                 </FormControl>
-                <FormControl size="small" sx={{ minWidth: 150 }}>
+                <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 150 } }}>
                   <InputLabel>Risk Level</InputLabel>
                   <Select
                     value={filters.riskLevel}
@@ -334,10 +314,15 @@ export default function Dashboard() {
                     <MenuItem value="SAFE">Safe</MenuItem>
                   </Select>
                 </FormControl>
-                <Button variant="contained" onClick={loadFlights}>
+                <Button 
+                  variant="outlined" 
+                  onClick={loadFlights}
+                  startIcon={<RefreshIcon />}
+                  sx={{ minWidth: { xs: '100%', sm: 'auto' } }}
+                >
                   Refresh
                 </Button>
-              </Box>
+              </Stack>
               <ToggleButtonGroup
                 value={viewMode}
                 exclusive
@@ -345,6 +330,7 @@ export default function Dashboard() {
                   if (newView !== null) setViewMode(newView);
                 }}
                 size="small"
+                sx={{ alignSelf: { xs: 'stretch', md: 'center' } }}
               >
                 <ToggleButton value="cards" aria-label="card view">
                   <ViewModuleIcon sx={{ mr: 1 }} />
@@ -355,7 +341,29 @@ export default function Dashboard() {
                   Table
                 </ToggleButton>
               </ToggleButtonGroup>
-            </Box>
+            </Stack>
+            {/* Active Filters Display */}
+            {(filters.status || filters.riskLevel) && (
+              <Box sx={{ mt: 2, display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+                <Typography variant="caption" color="text.secondary">
+                  Active filters:
+                </Typography>
+                {filters.status && (
+                  <Chip
+                    label={`Status: ${filters.status}`}
+                    size="small"
+                    onDelete={() => setFilters({ ...filters, status: '' })}
+                  />
+                )}
+                {filters.riskLevel && (
+                  <Chip
+                    label={`Risk: ${filters.riskLevel}`}
+                    size="small"
+                    onDelete={() => setFilters({ ...filters, riskLevel: '' })}
+                  />
+                )}
+              </Box>
+            )}
           </CardContent>
         </Card>
 
@@ -398,21 +406,25 @@ export default function Dashboard() {
           </Card>
         ) : (
           <Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Showing {filteredFlights.length} of {flights.length} flights
-            </Typography>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <Typography variant="body2" color="text.secondary">
+                Showing <strong>{filteredFlights.length}</strong> of <strong>{flights.length}</strong> flights
+              </Typography>
+            </Box>
             {viewMode === 'cards' ? (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Grid container spacing={2}>
                 {filteredFlights.map((flight) => {
                   console.log('🎫 Rendering flight:', flight.id, flight.departureLocation, '→', flight.arrivalLocation);
                   return (
-                    <FlightCard key={flight.id} flight={flight} onUpdate={loadFlights} />
+                    <Grid item xs={12} key={flight.id} sx={{ display: 'flex' }}>
+                      <FlightCard flight={flight} onUpdate={loadFlights} />
+                    </Grid>
                   );
                 })}
-              </Box>
+              </Grid>
             ) : (
-              <Card>
-                <CardContent>
+              <Card elevation={0} sx={{ border: 1, borderColor: 'divider' }}>
+                <CardContent sx={{ p: 0 }}>
                   <FlightsDataGrid
                     flights={filteredFlights}
                     loading={loading}
@@ -459,3 +471,4 @@ export default function Dashboard() {
     </Box>
   );
 }
+

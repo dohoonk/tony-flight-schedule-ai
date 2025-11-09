@@ -119,9 +119,14 @@ export default function Analytics() {
 
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Weather Analytics
-      </Typography>
+      <Box sx={{ mb: 4 }}>
+        <Typography variant="h4" component="h1" gutterBottom fontWeight={700}>
+          Weather Analytics
+        </Typography>
+        <Typography variant="body1" color="text.secondary">
+          Comprehensive insights into flight weather risk assessments and patterns
+        </Typography>
+      </Box>
 
       <Tabs value={tab} onChange={(e, newValue) => setTab(newValue)} sx={{ mb: 3 }}>
         <Tab label="Overview" />

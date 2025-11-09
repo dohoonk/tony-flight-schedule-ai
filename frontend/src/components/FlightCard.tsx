@@ -72,10 +72,10 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
 
   return (
     <>
-      <Card sx={{ mb: 2, minHeight: 200 }}>
-        <CardContent>
-          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 2 }}>
-            <Box sx={{ flex: 1 }}>
+      <Card sx={{ mb: 2, minHeight: 200, width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <CardContent sx={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 2, width: '100%' }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, flexWrap: 'wrap' }}>
                 <Typography variant="h6" component="h3">
                   {flight.departureLocation} → {flight.arrivalLocation}
@@ -94,48 +94,48 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
                 />
               </Box>
 
-              <Grid container spacing={2} sx={{ mb: 2 }}>
+              <Grid container spacing={2} sx={{ mb: 2, width: '100%' }}>
                 <Grid item xs={6} md={3}>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" color="text.secondary" noWrap>
                     Scheduled
                   </Typography>
-                  <Typography variant="body1">
+                  <Typography variant="body1" noWrap>
                     {formatDate(flight.scheduledDate)}
                   </Typography>
                 </Grid>
                 {flight.student && (
                   <Grid item xs={6} md={3}>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="text.secondary" noWrap>
                       Student
                     </Typography>
-                    <Typography variant="body1">
+                    <Typography variant="body1" noWrap>
                       {flight.student.name}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" color="text.secondary" noWrap>
                       {flight.student.trainingLevel}
                     </Typography>
                   </Grid>
                 )}
                 {flight.instructor && (
                   <Grid item xs={6} md={3}>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="text.secondary" noWrap>
                       Instructor
                     </Typography>
-                    <Typography variant="body1">
+                    <Typography variant="body1" noWrap>
                       {flight.instructor.name}
                     </Typography>
                   </Grid>
                 )}
                 <Grid item xs={6} md={3}>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" color="text.secondary" noWrap>
                     Risk Score
                   </Typography>
                   {flight.currentRiskScore !== undefined && flight.currentRiskScore !== null ? (
-                    <Typography variant="h6" fontWeight="bold">
+                    <Typography variant="h6" fontWeight="bold" noWrap>
                       {flight.currentRiskScore}/100
                     </Typography>
                   ) : (
-                    <Typography variant="body2" color="text.secondary" fontStyle="italic">
+                    <Typography variant="body2" color="text.secondary" fontStyle="italic" noWrap>
                       Not evaluated yet
                     </Typography>
                   )}
