@@ -23,7 +23,8 @@
     "test:sns": "tsx src/scripts/test-sns.ts",
     "test:pubsub": "tsx src/scripts/test-pubsub-integration.ts",
     "test:openai": "tsx src/scripts/test-openai.ts",
-    "test:email": "tsx src/scripts/test-email.ts"
+    "test:email": "tsx src/scripts/test-email.ts",
+    "test:sms": "tsx src/scripts/test-sms.ts"
   },
   "keywords": ["flight", "weather", "scheduling", "ai"],
   "author": "",
