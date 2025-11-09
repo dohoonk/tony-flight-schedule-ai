@@ -1,0 +1,187 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TrainingLevel {
+  STUDENT_PILOT
+  PRIVATE_PILOT
+  INSTRUMENT_RATED
+}
+
+enum FlightStatus {
+  SCHEDULED
+  CONFIRMED
+  CANCELLED
+  RESCHEDULED
+  COMPLETED
+}
+
+enum RiskLevel {
+  SAFE
+  CAUTION
+  HIGH_RISK
+}
+
+model Student {
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique
+  phone         String?
+  trainingLevel TrainingLevel
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  
+  flights       Flight[]
+}
+
+model Instructor {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  flights   Flight[]
+  availability AvailabilityWindow[]
+}
+
+model AvailabilityWindow {
+  id           String     @id @default(uuid())
+  instructorId String
+  startTime    DateTime
+  endTime      DateTime
+  dayOfWeek    Int? // 0-6 (Sunday-Saturday), null for specific dates
+  isRecurring  Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  
+  instructor   Instructor @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  
+  @@index([instructorId])
+}
+
+model Flight {
+  id                String       @id @default(uuid())
+  studentId         String
+  instructorId      String
+  scheduledDate     DateTime
+  departureLocation String      // Airport ICAO code or name
+  departureLat      Float
+  departureLon      Float
+  arrivalLocation   String
+  arrivalLat        Float
+  arrivalLon        Float
+  status            FlightStatus @default(SCHEDULED)
+  currentRiskLevel  RiskLevel?
+  currentRiskScore  Int? // 0-100
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  
+  student           Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  instructor        Instructor    @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  routeSegments     RouteSegment[]
+  weatherSnapshots  WeatherSnapshot[]
+  reschedules       Reschedule[]
+  
+  @@index([studentId])
+  @@index([instructorId])
+  @@index([scheduledDate])
+  @@index([status])
+}
+
+model RouteSegment {
+  id        String   @id @default(uuid())
+  flightId  String
+  sequence  Int      // Order of waypoints along the route
+  latitude  Float
+  longitude Float
+  createdAt DateTime @default(now())
+  
+  flight    Flight   @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  
+  @@index([flightId, sequence])
+}
+
+model WeatherSnapshot {
+  id                String       @id @default(uuid())
+  flightId          String
+  locationType      String       // "departure", "arrival", "corridor"
+  latitude          Float?
+  longitude         Float?
+  icaoCode          String?      // For airport locations
+  timestamp         DateTime     @default(now())
+  
+  // METAR data (for airports)
+  metarRaw          String?
+  ceilingFt         Int?         // From METAR
+  visibilitySm      Float?       // From METAR
+  windSpeedKt       Float?       // From METAR
+  windDirection     Int?         // From METAR
+  hasThunderstorm   Boolean      @default(false)
+  hasIcing          Boolean      @default(false)
+  
+  // OpenWeatherMap data (for corridor)
+  temperatureC      Float?
+  dewpointC         Float?
+  cloudCoverPercent Int?
+  estimatedCeilingFt Int?        // Calculated: (Temp - Dewpoint) * 400
+  visibilityMeters  Float?
+  precipitationMm    Float?
+  
+  riskScore         Int          // 0-100 for this location
+  riskLevel         RiskLevel
+  createdAt         DateTime     @default(now())
+  
+  flight            Flight       @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  
+  @@index([flightId])
+  @@index([timestamp])
+}
+
+model Reschedule {
+  id                String       @id @default(uuid())
+  flightId          String
+  originalDate      DateTime
+  suggestedDate1    DateTime
+  suggestedDate2    DateTime
+  suggestedDate3    DateTime
+  aiReasoning       String?      // AI explanation for suggestions
+  selectedDate      DateTime?    // Which option was chosen
+  confirmedBy       String?      // User ID who confirmed
+  confirmedAt       DateTime?
+  status            String       @default("pending") // pending, confirmed, rejected
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  
+  flight            Flight       @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  
+  @@index([flightId])
+  @@index([status])
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  flightId    String?
+  recipientId String   // Student or Instructor ID
+  recipientType String // "student" or "instructor"
+  type        String   // "email", "sms", "in_app"
+  subject     String?
+  message     String
+  sentAt      DateTime @default(now())
+  status      String   @default("sent") // sent, failed, pending
+  metadata    Json?    // Additional data (email ID, SMS SID, etc.)
+  
+  @@index([flightId])
+  @@index([recipientId])
+  @@index([sentAt])
+}
+

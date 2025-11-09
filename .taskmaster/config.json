@@ -1,0 +1,12 @@
+{
+  "projectRoot": ".",
+  "docsPath": ".taskmaster/docs",
+  "templatesPath": ".taskmaster/templates",
+  "models": {
+    "main": "claude-3-5-sonnet-20241022",
+    "research": "claude-3-5-sonnet-20241022",
+    "fallback": "gpt-4o"
+  },
+  "toolMode": "all"
+}
+

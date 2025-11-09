@@ -1,0 +1,19 @@
+# Flight Schedule Application - Product Requirements Document
+
+## Project Overview
+This is a Flight Schedule application that helps users manage and track flight schedules.
+
+## Goals
+- Provide an intuitive interface for managing flight schedules
+- Enable users to view, create, edit, and delete flight entries
+- Support real-time updates and notifications
+
+## Features
+(To be defined based on project requirements)
+
+## Technical Requirements
+(To be defined based on technology stack)
+
+## User Stories
+(To be added)
+
