@@ -110,6 +110,15 @@
             "status": "done",
             "dependencies": [],
             "parentTaskId": 3
+          },
+          {
+            "id": 2,
+            "title": "Risk Scoring System",
+            "description": "Implement risk scoring algorithm (0-100) with tier classification",
+            "details": "Score each segment 0-100, overall = max(segment scores). Risk tiers: 0-25 (Safe), 26-60 (Caution), 61+ (High Risk).\n<info added on 2025-11-09T20:45:29.887Z>\nRisk Scoring System complete\n\n- Created RiskScorer class with scoring algorithm (0-100)\n- Risk tiers: 0-25 (Safe), 26-60 (Caution), 61-100 (High Risk)\n- Segment scoring considers visibility, ceiling, wind, hard blocks\n- Overall score = max(segment scores) - worst segment determines risk\n- Hard blocks (thunderstorms/icing) = immediate 100 score\n- Severity-based scoring for violations\n- 17 unit tests, all passing\n- Handles edge cases: missing data, unlimited ceiling, severity calculations\n\nReady for Step 3.3 (Weather Evaluation Service).\n</info added on 2025-11-09T20:45:29.887Z>",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 3
           }
         ]
       },
@@ -223,7 +232,7 @@
     ],
     "metadata": {
       "created": "2025-11-09T20:36:31.302Z",
-      "updated": "2025-11-09T20:44:42.485Z",
+      "updated": "2025-11-09T20:45:30.042Z",
       "description": "Tasks for master context"
     }
   }
