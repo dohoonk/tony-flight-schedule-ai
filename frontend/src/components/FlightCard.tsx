@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Flight } from '../services/api/flights';
 import { weatherAPI } from '../services/api/weather';
-import { rescheduleAPI } from '../services/api/reschedule';
 import RiskIndicator from './RiskIndicator';
 import FlightDetailsModal from './FlightDetailsModal';
 
