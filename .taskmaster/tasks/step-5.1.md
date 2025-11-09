@@ -18,10 +18,33 @@ Create background job to monitor weather for flights
 
 ## Acceptance Criteria
 
-- [ ] Job processes flights correctly
-- [ ] Weather snapshots stored
-- [ ] Risk scores updated
+- [x] Job processes flights correctly
+- [x] Weather snapshots stored
+- [x] Risk scores updated
 
 ## Notes
 
-(Add implementation notes here)
+✅ **Implementation Complete**
+
+- Created `jobs/weather-monitor.job.ts` with WeatherMonitorJob class
+- Job functionality:
+  - Queries flights in 24-hour window (via WeatherEvaluationService)
+  - Processes each flight through evaluation service
+  - Stores weather snapshots in database (handled by evaluation service)
+  - Updates flight risk scores (handled by evaluation service)
+
+- Features:
+  - `execute()` - Run the monitoring job
+  - `getStatus()` - Get job status and last run results
+  - `isJobRunning()` - Check if job is currently running
+  - Prevents concurrent execution
+  - Comprehensive logging and error handling
+
+- Integration:
+  - Uses WeatherEvaluationService.evaluateAllFlights()
+  - Handles idempotency (skips recently evaluated flights)
+  - Returns detailed execution results
+
+- All acceptance criteria met ✅
+
+**Ready for Step 5.2: Conflict Detection**
