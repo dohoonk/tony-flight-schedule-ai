@@ -18,11 +18,24 @@ Create METAR/TAF service to fetch airport weather data
 
 ## Acceptance Criteria
 
-- [ ] METAR service fetches data successfully
-- [ ] All weather fields parsed correctly
-- [ ] TAF forecasts handled
-- [ ] Error handling implemented
+- [x] METAR service fetches data successfully
+- [x] All weather fields parsed correctly
+- [x] TAF forecasts handled
+- [x] Error handling implemented
 
 ## Notes
 
-(Add implementation notes here)
+✅ **Implementation Complete**
+
+- Created `services/weather/metar.service.ts` using AVWX API
+- Implemented METAR parsing for ceiling, visibility, wind, temperature, dewpoint
+- Implemented TAF forecast parsing with time windows
+- Added thunderstorm and icing detection
+- Error handling for 404, 429 (rate limits), and network errors
+- Created test script: `npm run test:metar <ICAO_CODE>`
+- Unit conversions: meters to feet (ceiling), m/s to knots (wind), meters to statute miles (visibility)
+
+**API Used:** AVWX REST API (https://avwx.rest/)
+- Free tier available (limited requests)
+- Supports both METAR and TAF
+- Returns structured JSON data

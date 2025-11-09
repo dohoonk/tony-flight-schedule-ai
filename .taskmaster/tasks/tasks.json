@@ -50,8 +50,36 @@
         "dependencies": [
           1
         ],
-        "status": "pending",
-        "subtasks": []
+        "status": "in-progress",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "METAR/TAF Service Integration",
+            "description": "Create service to fetch airport weather data from AVWX or CheckWX API",
+            "details": "Integrate METAR/TAF API to fetch airport weather data. Parse ceiling, visibility, wind, and thunderstorm information. Handle TAF forecasts for future weather conditions.\n<info added on 2025-11-09T20:40:40.996Z>\nMETAR/TAF service implementation complete. Created metar.service.ts using AVWX REST API. Implemented METAR parsing for ceiling, visibility, wind, temperature, dewpoint, thunderstorms, and icing. Implemented TAF forecast parsing with time windows and probability. Added comprehensive error handling for 404, 429 rate limits, and network errors. Created a test script for manual testing. All unit conversions implemented (meters to feet, m/s to knots, etc.). Ready for integration with weather evaluation engine.\n</info added on 2025-11-09T20:40:40.996Z>",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 2
+          },
+          {
+            "id": 2,
+            "title": "OpenWeatherMap OneCall Integration",
+            "description": "Integrate OpenWeatherMap for corridor weather data at lat/lon coordinates",
+            "details": "Fetch weather data for flight corridor waypoints. Extract temperature, dewpoint, cloud cover, and visibility. Implement coordinate-hour caching with 90-minute TTL.",
+            "status": "pending",
+            "dependencies": [],
+            "parentTaskId": 2
+          },
+          {
+            "id": 3,
+            "title": "Corridor Ceiling Estimation",
+            "description": "Implement FAA ceiling estimation formula for en-route weather",
+            "details": "Implement FAA formula: (Temp_C - Dewpoint_C) * 400 to estimate cloud base for flight corridors. Handle edge cases and add unit tests.",
+            "status": "pending",
+            "dependencies": [],
+            "parentTaskId": 2
+          }
+        ]
       },
       {
         "id": 3,
@@ -176,7 +204,7 @@
     ],
     "metadata": {
       "created": "2025-11-09T20:36:31.302Z",
-      "updated": "2025-11-09T20:39:05.277Z",
+      "updated": "2025-11-09T20:40:41.137Z",
       "description": "Tasks for master context"
     }
   }
