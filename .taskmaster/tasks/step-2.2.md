@@ -18,11 +18,27 @@ Integrate OpenWeatherMap for corridor weather data
 
 ## Acceptance Criteria
 
-- [ ] OWM service fetches data successfully
-- [ ] Caching implemented with TTL
-- [ ] All required fields extracted
-- [ ] Error handling implemented
+- [x] OWM service fetches data successfully
+- [x] Caching implemented with TTL
+- [x] All required fields extracted
+- [x] Error handling implemented
 
 ## Notes
 
-(Add implementation notes here)
+✅ **Implementation Complete**
+
+- Created `services/weather/openweather.service.ts` using OpenWeatherMap OneCall API 3.0
+- Implemented coordinate-based weather fetching for flight corridors
+- Extracted all required fields: temperature, dewpoint (calculated), cloud cover, visibility, wind
+- Integrated Redis caching with coordinate-hour granularity (90-minute TTL)
+- Implemented batch fetching for multiple waypoints
+- Added forecast support for future time windows
+- Error handling for 401 (invalid API key), 429 (rate limits), 400 (invalid coordinates)
+- Created test script: `npm run test:openweather <LAT> <LON>`
+- Unit conversions: m/s to knots (wind), meters to statute miles (visibility)
+- Dewpoint calculation using Magnus formula approximation
+
+**API Used:** OpenWeatherMap OneCall API 3.0
+- Requires API key (free tier available)
+- Provides current weather and hourly forecasts
+- Supports lat/lon coordinates for flight corridors

@@ -12,7 +12,8 @@
     "db:studio": "prisma studio",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:metar": "tsx src/scripts/test-metar.ts"
+    "test:metar": "tsx src/scripts/test-metar.ts",
+    "test:openweather": "tsx src/scripts/test-openweather.ts"
   },
   "keywords": ["flight", "weather", "scheduling", "ai"],
   "author": "",

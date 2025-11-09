@@ -65,8 +65,8 @@
             "id": 2,
             "title": "OpenWeatherMap OneCall Integration",
             "description": "Integrate OpenWeatherMap for corridor weather data at lat/lon coordinates",
-            "details": "Fetch weather data for flight corridor waypoints. Extract temperature, dewpoint, cloud cover, and visibility. Implement coordinate-hour caching with 90-minute TTL.",
-            "status": "pending",
+            "details": "Fetch weather data for flight corridor waypoints. Extract temperature, dewpoint, cloud cover, and visibility. Implement coordinate-hour caching with 90-minute TTL.\n<info added on 2025-11-09T20:41:21.458Z>\nOpenWeatherMap OneCall integration complete\n\n- Created openweather.service.ts using OpenWeatherMap OneCall API 3.0\n- Implemented coordinate-based weather fetching for flight corridors\n- Extracted all required fields: temperature, dewpoint (calculated from humidity), cloud cover, visibility, wind\n- Integrated Redis caching with coordinate-hour granularity (90-minute TTL) using existing CacheService\n- Implemented batch fetching for multiple waypoints\n- Added forecast support for future time windows\n- Comprehensive error handling (401, 429, 400)\n- Created test script for manual testing\n- All unit conversions implemented (m/s to knots, meters to statute miles)\n- Dewpoint calculation using Magnus formula\n\nReady for Step 2.3 (Corridor Ceiling Estimation).\n</info added on 2025-11-09T20:41:21.458Z>",
+            "status": "done",
             "dependencies": [],
             "parentTaskId": 2
           },
@@ -204,7 +204,7 @@
     ],
     "metadata": {
       "created": "2025-11-09T20:36:31.302Z",
-      "updated": "2025-11-09T20:40:41.137Z",
+      "updated": "2025-11-09T20:41:21.612Z",
       "description": "Tasks for master context"
     }
   }
