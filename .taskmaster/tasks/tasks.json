@@ -1,0 +1,183 @@
+{
+  "master": {
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Setup Project Environment",
+        "description": "Initialize the project environment with the required technology stack.",
+        "details": "Set up a new project using Node.js and TypeScript for the backend. Initialize a React project for the frontend. Configure PostgreSQL with Prisma ORM for database management. Set up Redis for caching. Ensure all necessary libraries and tools are installed.",
+        "testStrategy": "Verify that the environment is correctly set up by running a simple Node.js server and React app. Ensure database connections and caching are operational.",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Backend Project Setup",
+            "description": "Initialize Node.js/TypeScript backend with Express, Prisma, and PostgreSQL",
+            "details": "✅ Completed: Project structure created, TypeScript configured, Express server running, Prisma schema defined, database models created, health check endpoint working, environment configuration set up",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 1
+          },
+          {
+            "id": 2,
+            "title": "Frontend Project Setup",
+            "description": "Initialize React project with TypeScript for the dashboard",
+            "details": "Set up React + TypeScript frontend project. Configure build tools, routing, and basic project structure.",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 1
+          },
+          {
+            "id": 3,
+            "title": "Redis Caching Setup",
+            "description": "Configure Redis for weather data caching",
+            "details": "Set up Redis connection and caching service. Implement coordinate-hour caching with 90-minute TTL for weather data.",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Implement Weather Data Fetching",
+        "description": "Develop a service to fetch weather data from METAR/TAF and OpenWeatherMap APIs.",
+        "details": "Create a Node.js service to fetch METAR/TAF data for departure and arrival airports and OpenWeatherMap data for flight corridor waypoints. Implement caching using Redis with a TTL of 90 minutes.",
+        "testStrategy": "Mock API responses and verify that data is fetched and cached correctly. Test cache expiration and data retrieval.",
+        "priority": "medium",
+        "dependencies": [
+          1
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 3,
+        "title": "Develop Safety Evaluation Logic",
+        "description": "Implement logic to evaluate flight safety based on weather data and pilot training levels.",
+        "details": "Create functions to evaluate visibility, wind, and ceiling conditions against training-level minimums. Implement risk scoring and tier classification (Safe, Caution, High Risk).",
+        "testStrategy": "Unit test the evaluation logic with various weather scenarios to ensure correct risk scoring and tier classification.",
+        "priority": "medium",
+        "dependencies": [
+          2
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 4,
+        "title": "Design Real-time Notification System",
+        "description": "Set up a real-time notification system using AWS SNS/SQS for PubSub messaging.",
+        "details": "Configure AWS SNS/SQS to handle real-time event notifications. Implement topics for `flights.risk.updated`, `flights.conflict.created`, `reschedule.options.ready`, and `reschedule.confirmed`.",
+        "testStrategy": "Simulate events and verify that notifications are sent and received correctly through the PubSub system.",
+        "priority": "medium",
+        "dependencies": [
+          1
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 5,
+        "title": "Create AI Rescheduling Module",
+        "description": "Develop an AI module to generate rescheduling options using OpenAI API.",
+        "details": "Use OpenAI API to generate three candidate reschedule times considering instructor availability and weather conditions. Implement logic to provide AI reasoning for each option.",
+        "testStrategy": "Test AI-generated rescheduling options for various scenarios to ensure they meet requirements and provide valid reasoning.",
+        "priority": "medium",
+        "dependencies": [
+          3
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 6,
+        "title": "Implement Notification and Escalation Logic",
+        "description": "Develop logic for notifying students and instructors based on risk levels and time to flight.",
+        "details": "Implement notification logic for different time windows (>24h, 12-24h, <12h, <2h) using SendGrid for email and Twilio for SMS. Include auto-cancel logic for <2h unless overridden.",
+        "testStrategy": "Test notifications for each time window and ensure correct messages are sent via email and SMS. Verify auto-cancel functionality.",
+        "priority": "medium",
+        "dependencies": [
+          4,
+          5
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 7,
+        "title": "Develop Real-time Dashboard",
+        "description": "Create a React dashboard to display flight and weather alerts in real-time.",
+        "details": "Build a React dashboard using TypeScript to display active flight and weather alerts. Ensure UI updates are push-driven using PubSub events.",
+        "testStrategy": "Test the dashboard with simulated events to ensure real-time updates occur within <2 seconds.",
+        "priority": "medium",
+        "dependencies": [
+          4
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 8,
+        "title": "Implement Background Job for Weather Monitoring",
+        "description": "Set up a serverless function to perform hourly weather evaluations.",
+        "details": "Use AWS Lambda or equivalent to create a background job that re-evaluates weather conditions hourly. Ensure idempotency in weather polling and conflict detection.",
+        "testStrategy": "Schedule the job and verify it runs hourly, correctly evaluating weather conditions without duplication.",
+        "priority": "medium",
+        "dependencies": [
+          2,
+          3
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 9,
+        "title": "Develop API with JWT Authentication",
+        "description": "Create a stateless API with JWT token-based authentication.",
+        "details": "Implement a Node.js API that uses JWT for authentication. Ensure the API is stateless and returns plain JSON responses.",
+        "testStrategy": "Test API endpoints with JWT authentication to ensure secure and stateless interactions.",
+        "priority": "medium",
+        "dependencies": [
+          1
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 10,
+        "title": "Integrate AI Rescheduling with Human Approval Workflow",
+        "description": "Implement a workflow for AI-suggested rescheduling with human approval.",
+        "details": "Develop a UI component for operators to review and approve AI-suggested reschedule times. Ensure updates are communicated to all clients upon approval.",
+        "testStrategy": "Test the approval workflow to ensure operators can approve suggestions and updates are propagated correctly.",
+        "priority": "medium",
+        "dependencies": [
+          5,
+          6
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 11,
+        "title": "Log and Analyze Weather Evaluations",
+        "description": "Implement logging for all weather evaluations for analysis and improvement.",
+        "details": "Log all weather evaluations and risk assessments in the database. Develop tools to analyze patterns and improve prediction accuracy.",
+        "testStrategy": "Verify that all evaluations are logged correctly and analyze sample data to ensure logging accuracy.",
+        "priority": "medium",
+        "dependencies": [
+          8
+        ],
+        "status": "pending",
+        "subtasks": []
+      }
+    ],
+    "metadata": {
+      "created": "2025-11-09T20:36:31.302Z",
+      "updated": "2025-11-09T20:39:05.277Z",
+      "description": "Tasks for master context"
+    }
+  }
+}

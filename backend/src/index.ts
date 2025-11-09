@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { config } from './config/env';
 import prisma from './config/database';
+import { getRedisClient, closeRedisConnection } from './config/redis';
 
 const app = express();
 
@@ -14,10 +15,22 @@ app.get('/health', async (req, res) => {
   try {
     // Test database connection
     await prisma.$queryRaw`SELECT 1`;
+    
+    // Test Redis connection
+    let redisStatus = 'disconnected';
+    try {
+      const redis = await getRedisClient();
+      await redis.ping();
+      redisStatus = 'connected';
+    } catch (redisError) {
+      console.warn('Redis connection check failed:', redisError);
+    }
+    
     res.json({ 
       status: 'ok', 
       timestamp: new Date().toISOString(),
-      database: 'connected'
+      database: 'connected',
+      redis: redisStatus
     });
   } catch (error) {
     res.status(503).json({ 
@@ -45,12 +58,16 @@ app.listen(PORT, () => {
 process.on('SIGTERM', async () => {
   console.log('SIGTERM received, shutting down gracefully...');
   await prisma.$disconnect();
+  await closeRedisConnection();
   process.exit(0);
 });
 
 process.on('SIGINT', async () => {
   console.log('SIGINT received, shutting down gracefully...');
-  await prisma.$disconnect();
-  process.exit(0);
+  prisma.$disconnect().then(() => {
+    return closeRedisConnection();
+  }).then(() => {
+    process.exit(0);
+  });
 });
 
