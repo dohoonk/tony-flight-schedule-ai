@@ -25,7 +25,9 @@
     "test:openai": "tsx src/scripts/test-openai.ts",
     "test:email": "tsx src/scripts/test-email.ts",
     "test:sms": "tsx src/scripts/test-sms.ts",
-    "test:notifications": "tsx src/scripts/test-notifications.ts"
+    "test:notifications": "tsx src/scripts/test-notifications.ts",
+    "test:auth": "tsx src/scripts/test-auth.ts",
+    "test:api": "tsx src/scripts/test-api.ts"
   },
   "keywords": ["flight", "weather", "scheduling", "ai"],
   "author": "",

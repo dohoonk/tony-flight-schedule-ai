@@ -45,10 +45,19 @@ app.get('/health', async (req, res) => {
   }
 });
 
-// API routes will be added here
+// API routes
 app.get('/api', (req, res) => {
   res.json({ message: 'Flight Schedule Pro API v1.0' });
 });
+
+// Import and mount route handlers
+import flightsRouter from './api/routes/flights';
+import weatherRouter from './api/routes/weather';
+import rescheduleRouter from './api/routes/reschedule';
+
+app.use('/api/flights', flightsRouter);
+app.use('/api/flights', weatherRouter);
+app.use('/api/flights', rescheduleRouter);
 
 // Job management endpoints
 app.post('/api/jobs/weather-monitor/trigger', async (req, res) => {
