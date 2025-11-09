@@ -54,10 +54,12 @@ app.get('/api', (req, res) => {
 import flightsRouter from './api/routes/flights';
 import weatherRouter from './api/routes/weather';
 import rescheduleRouter from './api/routes/reschedule';
+import analyticsRouter from './api/routes/analytics';
 
 app.use('/api/flights', flightsRouter);
 app.use('/api/flights', weatherRouter);
 app.use('/api/flights', rescheduleRouter);
+app.use('/api/analytics', analyticsRouter);
 
 // Job management endpoints
 app.post('/api/jobs/weather-monitor/trigger', async (req, res) => {
