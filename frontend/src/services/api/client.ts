@@ -42,10 +42,8 @@ class APIClient {
         if (error.response?.status === 401) {
           // Token expired or invalid
           this.clearToken();
-          // Redirect to login if needed
-          if (window.location.pathname !== '/login') {
-            window.location.href = '/login';
-          }
+          // Don't redirect - let the component handle it
+          // The Dashboard component will show the authentication prompt
         }
         return Promise.reject(error);
       }
