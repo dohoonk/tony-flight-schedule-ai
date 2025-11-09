@@ -51,20 +51,30 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
     }
   };
 
+  // Determine risk level from score if not provided
+  const riskLevel = flight.currentRiskLevel || 
+    (flight.currentRiskScore !== undefined 
+      ? flight.currentRiskScore >= 70 ? 'HIGH_RISK' 
+        : flight.currentRiskScore >= 40 ? 'CAUTION' 
+        : 'SAFE' 
+      : undefined);
+
   return (
     <>
-      <div className="bg-white rounded-lg shadow hover:shadow-md transition-shadow p-6">
+      <div className="bg-white rounded-lg shadow-lg hover:shadow-xl transition-shadow p-6 border-2 border-blue-400 mb-4" style={{ minHeight: '200px' }}>
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <div className="flex items-center gap-4 mb-3">
+            <div className="flex items-center gap-4 mb-3 flex-wrap">
               <h3 className="text-xl font-semibold text-gray-900">
                 {flight.departureLocation} → {flight.arrivalLocation}
               </h3>
-              <RiskIndicator
-                level={flight.currentRiskLevel}
-                score={flight.currentRiskScore}
-                size="sm"
-              />
+              {riskLevel && (
+                <RiskIndicator
+                  level={riskLevel}
+                  score={flight.currentRiskScore}
+                  size="sm"
+                />
+              )}
               <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(flight.status)}`}>
                 {flight.status}
               </span>

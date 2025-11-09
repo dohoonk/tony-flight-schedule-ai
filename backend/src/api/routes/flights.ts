@@ -94,6 +94,12 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
             sequence: 'asc',
           },
         },
+        weatherSnapshots: {
+          orderBy: {
+            createdAt: 'desc',
+          },
+          take: 1, // Latest snapshot
+        },
       },
       orderBy: {
         scheduledDate: 'asc',
@@ -102,10 +108,21 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
       skip: parseInt(offset as string, 10),
     });
 
+    // Map flights to include currentRiskLevel and currentRiskScore from latest weather snapshot
+    const flightsWithRisk = flights.map((flight) => {
+      const latestSnapshot = flight.weatherSnapshots?.[0];
+      return {
+        ...flight,
+        currentRiskLevel: latestSnapshot?.riskLevel || null,
+        currentRiskScore: latestSnapshot?.riskScore ?? null,
+        weatherSnapshots: undefined, // Remove from response to keep it clean
+      };
+    });
+
     const total = await prisma.flight.count({ where });
 
     res.json({
-      flights,
+      flights: flightsWithRisk,
       pagination: {
         total,
         limit: parseInt(limit as string, 10),

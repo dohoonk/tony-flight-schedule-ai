@@ -8,11 +8,11 @@ export default function RiskIndicator({ level, score, size = 'md' }: RiskIndicat
   const getRiskColor = (riskLevel?: string) => {
     switch (riskLevel) {
       case 'HIGH_RISK':
-        return 'bg-risk-high text-white';
+        return 'bg-red-600 text-white';
       case 'CAUTION':
-        return 'bg-risk-caution text-white';
+        return 'bg-yellow-500 text-white';
       case 'SAFE':
-        return 'bg-risk-safe text-white';
+        return 'bg-green-500 text-white';
       default:
         return 'bg-gray-400 text-white';
     }

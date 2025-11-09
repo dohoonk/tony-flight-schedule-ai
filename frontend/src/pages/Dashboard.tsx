@@ -239,9 +239,15 @@ export default function Dashboard() {
           </div>
         ) : (
           <div className="space-y-4">
-            {filteredFlights.map((flight) => (
-              <FlightCard key={flight.id} flight={flight} onUpdate={loadFlights} />
-            ))}
+            <div className="mb-4 text-sm text-gray-600">
+              Showing {filteredFlights.length} of {flights.length} flights
+            </div>
+            {filteredFlights.map((flight) => {
+              console.log('🎫 Rendering flight:', flight.id, flight.departureLocation, '→', flight.arrivalLocation);
+              return (
+                <FlightCard key={flight.id} flight={flight} onUpdate={loadFlights} />
+              );
+            })}
           </div>
         )}
       </main>
