@@ -100,13 +100,15 @@ router.post('/:id/weather/refresh', authenticate, async (req: Request, res: Resp
       return;
     }
 
-    // Check if flight is within 24-hour window
+    // Check if flight is within 7-day window (extended for testing)
     const hoursUntilFlight = (flight.scheduledDate.getTime() - Date.now()) / (1000 * 60 * 60);
+    const daysUntilFlight = hoursUntilFlight / 24;
     
-    if (hoursUntilFlight > 24) {
+    if (daysUntilFlight > 7) {
       res.status(400).json({
         error: 'Bad Request',
-        message: 'Weather evaluation is only available for flights within 24 hours',
+        message: `Weather evaluation is only available for flights within 7 days. This flight is scheduled in ${Math.round(daysUntilFlight)} days.`,
+        daysUntilFlight: Math.round(daysUntilFlight),
       });
       return;
     }
@@ -115,6 +117,7 @@ router.post('/:id/weather/refresh', authenticate, async (req: Request, res: Resp
       res.status(400).json({
         error: 'Bad Request',
         message: 'Cannot evaluate weather for past flights',
+        hoursUntilFlight: Math.round(hoursUntilFlight),
       });
       return;
     }

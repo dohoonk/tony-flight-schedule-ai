@@ -18,9 +18,10 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
       setRefreshing(true);
       await weatherAPI.refresh(flight.id);
       onUpdate();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error refreshing weather:', error);
-      alert('Failed to refresh weather');
+      const message = error?.response?.data?.message || error?.message || 'Failed to refresh weather';
+      alert(message);
     } finally {
       setRefreshing(false);
     }

@@ -3,7 +3,7 @@ import { WeatherEvaluationService } from '../services/weather/evaluation.service
 /**
  * Weather Monitoring Job
  * 
- * Monitors weather for all flights in the 24-hour evaluation window.
+ * Monitors weather for all flights in the 7-day evaluation window (extended for testing).
  * Runs hourly to keep weather data and risk scores up to date.
  */
 export class WeatherMonitorJob {
@@ -46,7 +46,7 @@ export class WeatherMonitorJob {
       console.log(`\n🌤️  Weather Monitoring Job started at ${startTime.toISOString()}`);
       console.log(`   Force re-evaluation: ${force}\n`);
 
-      // Execute evaluation for all flights in 24-hour window
+      // Execute evaluation for all flights in 7-day window
       const evaluationResult = await WeatherEvaluationService.evaluateAllFlights(force);
 
       const endTime = new Date();

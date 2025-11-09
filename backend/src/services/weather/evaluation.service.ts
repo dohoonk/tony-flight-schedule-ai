@@ -91,14 +91,15 @@ export class WeatherEvaluationService {
       throw new Error(`Flight ${flightId} not found`);
     }
 
-    // Check 24-hour evaluation window
+    // Check 7-day evaluation window (extended for testing)
     const now = new Date();
     const flightTime = new Date(flight.scheduledDate);
     const hoursUntilFlight = (flightTime.getTime() - now.getTime()) / (1000 * 60 * 60);
+    const daysUntilFlight = hoursUntilFlight / 24;
 
-    if (hoursUntilFlight > 24) {
+    if (daysUntilFlight > 7) {
       throw new Error(
-        `Flight is more than 24 hours away (${hoursUntilFlight.toFixed(1)} hours). Evaluation window is 24 hours.`
+        `Flight is more than 7 days away (${daysUntilFlight.toFixed(1)} days). Evaluation window is 7 days.`
       );
     }
 
@@ -348,7 +349,7 @@ export class WeatherEvaluationService {
   }
 
   /**
-   * Evaluate all flights in the 24-hour window
+   * Evaluate all flights in the 7-day window
    * 
    * @param force - Force re-evaluation for all flights (default: false)
    * @returns Summary of evaluations
@@ -393,7 +394,7 @@ export class WeatherEvaluationService {
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         
         // Check if it's an idempotency skip
-        if (errorMessage.includes('recently evaluated') || errorMessage.includes('more than 24 hours')) {
+        if (errorMessage.includes('recently evaluated') || errorMessage.includes('more than 7 days')) {
           skipped++;
           results.push({
             flightId,
