@@ -100,7 +100,7 @@
         "dependencies": [
           2
         ],
-        "status": "in-progress",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
@@ -116,6 +116,15 @@
             "title": "Risk Scoring System",
             "description": "Implement risk scoring algorithm (0-100) with tier classification",
             "details": "Score each segment 0-100, overall = max(segment scores). Risk tiers: 0-25 (Safe), 26-60 (Caution), 61+ (High Risk).\n<info added on 2025-11-09T20:45:29.887Z>\nRisk Scoring System complete\n\n- Created RiskScorer class with scoring algorithm (0-100)\n- Risk tiers: 0-25 (Safe), 26-60 (Caution), 61-100 (High Risk)\n- Segment scoring considers visibility, ceiling, wind, hard blocks\n- Overall score = max(segment scores) - worst segment determines risk\n- Hard blocks (thunderstorms/icing) = immediate 100 score\n- Severity-based scoring for violations\n- 17 unit tests, all passing\n- Handles edge cases: missing data, unlimited ceiling, severity calculations\n\nReady for Step 3.3 (Weather Evaluation Service).\n</info added on 2025-11-09T20:45:29.887Z>",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 3
+          },
+          {
+            "id": 3,
+            "title": "Weather Evaluation Service",
+            "description": "Orchestrate complete weather evaluation workflow",
+            "details": "Orchestrate: fetch weather → estimate ceiling → apply minimums → score risk. Handle 24-hour evaluation window. Ensure idempotent evaluation.\n<info added on 2025-11-09T20:47:07.229Z>\nWeather Evaluation Service complete\n\n- Created WeatherEvaluationService orchestrating complete workflow\n- Workflow: fetch weather → estimate ceiling → apply minimums → score risk → store results\n- 24-hour evaluation window enforced (only evaluates flights within 24 hours)\n- Idempotency: skips re-evaluation if done within last hour (unless forced)\n- Database integration: updates Flight and creates WeatherSnapshot records\n- Batch evaluation: evaluateAllFlights() for all flights in window\n- Test script created for manual testing\n- All acceptance criteria met\n\nPhase 3: Weather Evaluation Engine - COMPLETE ✅\n</info added on 2025-11-09T20:47:07.229Z>",
             "status": "done",
             "dependencies": [],
             "parentTaskId": 3
@@ -232,7 +241,7 @@
     ],
     "metadata": {
       "created": "2025-11-09T20:36:31.302Z",
-      "updated": "2025-11-09T20:45:30.042Z",
+      "updated": "2025-11-09T20:47:07.553Z",
       "description": "Tasks for master context"
     }
   }

@@ -14,7 +14,8 @@
     "test:watch": "jest --watch",
     "test:metar": "tsx src/scripts/test-metar.ts",
     "test:openweather": "tsx src/scripts/test-openweather.ts",
-    "test:weather-integration": "tsx src/scripts/test-weather-integration.ts"
+    "test:weather-integration": "tsx src/scripts/test-weather-integration.ts",
+    "test:evaluation": "tsx src/scripts/test-evaluation.ts"
   },
   "keywords": ["flight", "weather", "scheduling", "ai"],
   "author": "",
