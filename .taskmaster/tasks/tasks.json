@@ -272,7 +272,7 @@
         "description": "Implement a feature to track and display successful system-suggested reschedules confirmed by users on the admin dashboard, with date range filtering.",
         "details": "Develop a backend service to aggregate data on system-suggested reschedules that were confirmed by both students and instructors. Use the existing rescheduling workflow data to identify successful confirmations. Implement a new REST API endpoint `/api/analytics/reschedules/successful` that accepts query parameters for date range filtering and returns the count of successful reschedules. On the frontend, integrate this data into the admin analytics dashboard using React, ensuring consistency with existing UI components. Utilize date range filters to allow admins to view metrics over specific periods.",
         "testStrategy": "1. Unit test the backend service to ensure it correctly aggregates and filters successful reschedule data. 2. Test the REST API endpoint with various date ranges to verify accurate counts of successful reschedules are returned. 3. Perform integration testing on the admin dashboard to ensure the reschedule metric is displayed correctly and updates dynamically with date range changes.",
-        "status": "pending",
+        "status": "done",
         "dependencies": [
           10,
           12
@@ -286,7 +286,7 @@
         "description": "Calculate and display the average time taken to reschedule flights on the admin dashboard, with support for date range filtering.",
         "details": "Develop a backend service to calculate the average time from when a flight is marked for rescheduling to when it is confirmed. Use existing rescheduling data to compute this metric. Implement a REST API endpoint `/api/analytics/reschedules/average-time` that accepts query parameters for date range filtering and returns the average rescheduling time in hours and days. On the frontend, integrate this data into the admin analytics dashboard using React, ensuring consistency with existing UI components. Utilize date range pickers to allow users to filter the data effectively.",
         "testStrategy": "1. Unit test the backend service to ensure it accurately calculates average rescheduling times and handles date range filtering. 2. Test the REST API endpoint with various date ranges to verify it returns correct average times. 3. Perform integration testing on the admin dashboard to ensure the average rescheduling time metric is displayed correctly and updates dynamically based on user-selected date ranges.",
-        "status": "pending",
+        "status": "done",
         "dependencies": [
           10,
           12
@@ -297,7 +297,7 @@
     ],
     "metadata": {
       "created": "2025-11-09T20:36:31.302Z",
-      "updated": "2025-11-10T01:44:21.074Z",
+      "updated": "2025-11-10T01:49:16.223Z",
       "description": "Tasks for master context"
     }
   }

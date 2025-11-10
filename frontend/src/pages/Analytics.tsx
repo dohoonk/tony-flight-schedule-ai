@@ -17,7 +17,7 @@ import {
   Button,
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import { analyticsAPI, WeatherStats, HighRiskPatterns, BookingStats, WeatherConflicts } from '../services/api/analytics';
+import { analyticsAPI, WeatherStats, HighRiskPatterns, BookingStats, WeatherConflicts, SuccessfulReschedules, AverageReschedulingTime } from '../services/api/analytics';
 import { apiClient } from '../services/api/client';
 import AuthScreen from '../components/AuthScreen';
 import DashboardLayout from '../components/DashboardLayout';
@@ -27,6 +27,8 @@ export default function Analytics() {
   const [patterns, setPatterns] = useState<HighRiskPatterns | null>(null);
   const [bookingStats, setBookingStats] = useState<BookingStats | null>(null);
   const [conflicts, setConflicts] = useState<WeatherConflicts | null>(null);
+  const [successfulReschedules, setSuccessfulReschedules] = useState<SuccessfulReschedules | null>(null);
+  const [averageReschedulingTime, setAverageReschedulingTime] = useState<AverageReschedulingTime | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState({
@@ -51,17 +53,21 @@ export default function Analytics() {
       if (filters.endDate) params.endDate = filters.endDate;
       if (filters.trainingLevel) params.trainingLevel = filters.trainingLevel;
 
-      const [statsData, patternsData, bookingStatsData, conflictsData] = await Promise.all([
+      const [statsData, patternsData, bookingStatsData, conflictsData, reschedulesData, avgTimeData] = await Promise.all([
         analyticsAPI.getWeatherStats(params),
         analyticsAPI.getHighRiskPatterns(params),
         analyticsAPI.getBookingStats(params),
         analyticsAPI.getWeatherConflicts(params),
+        analyticsAPI.getSuccessfulReschedules(params),
+        analyticsAPI.getAverageReschedulingTime(params),
       ]);
 
       setStats(statsData);
       setPatterns(patternsData);
       setBookingStats(bookingStatsData);
       setConflicts(conflictsData);
+      setSuccessfulReschedules(reschedulesData);
+      setAverageReschedulingTime(avgTimeData);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to load analytics');
       console.error('Error loading analytics:', err);
@@ -213,6 +219,114 @@ export default function Analytics() {
                           </Paper>
                         ))}
                       </Box>
+                    </Box>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Successful Reschedules Section */}
+            {successfulReschedules && (
+              <Card sx={{ mb: 4 }}>
+                <CardContent>
+                  <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, mb: 3 }}>
+                    Successful Reschedules
+                  </Typography>
+                  
+                  {/* Total Successful Reschedules Card */}
+                  <Box sx={{ mb: 3 }}>
+                    <Card variant="outlined" sx={{ bgcolor: 'success.light', color: 'success.contrastText' }}>
+                      <CardContent>
+                        <Typography variant="body2" sx={{ opacity: 0.9 }} gutterBottom>
+                          Total Successful Reschedules
+                        </Typography>
+                        <Typography variant="h3" sx={{ fontWeight: 700 }}>
+                          {successfulReschedules.totalSuccessful.toLocaleString()}
+                        </Typography>
+                      </CardContent>
+                    </Card>
+                  </Box>
+
+                  {/* Reschedules by Training Level */}
+                  {successfulReschedules.reschedulesByTrainingLevel && successfulReschedules.reschedulesByTrainingLevel.length > 0 && (
+                    <Box sx={{ mb: 3 }}>
+                      <Typography variant="h6" gutterBottom>
+                        Successful Reschedules by Training Level
+                      </Typography>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2, mt: 2 }}>
+                        {successfulReschedules.reschedulesByTrainingLevel.map((level) => (
+                          <Paper variant="outlined" sx={{ p: 2 }} key={level.trainingLevel}>
+                            <Typography variant="subtitle2" fontWeight={600} gutterBottom>
+                              {level.trainingLevel.replace(/_/g, ' ')}
+                            </Typography>
+                            <Typography variant="h6" sx={{ fontWeight: 600, color: 'success.main' }}>
+                              {level.count}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {level.percentage.toFixed(1)}% of total
+                            </Typography>
+                          </Paper>
+                        ))}
+                      </Box>
+                    </Box>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Average Rescheduling Time Section */}
+            {averageReschedulingTime && (
+              <Card sx={{ mb: 4 }}>
+                <CardContent>
+                  <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, mb: 3 }}>
+                    Average Rescheduling Time
+                  </Typography>
+                  
+                  {/* Average Time Card */}
+                  <Box sx={{ mb: 3 }}>
+                    <Card variant="outlined" sx={{ bgcolor: 'info.light', color: 'info.contrastText' }}>
+                      <CardContent>
+                        <Typography variant="body2" sx={{ opacity: 0.9 }} gutterBottom>
+                          Average Time from Creation to Confirmation
+                        </Typography>
+                        <Typography variant="h3" sx={{ fontWeight: 700 }}>
+                          {averageReschedulingTime.averageTimeDays >= 1
+                            ? `${averageReschedulingTime.averageTimeDays.toFixed(1)} days`
+                            : `${averageReschedulingTime.averageTimeHours.toFixed(1)} hours`}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mt: 1, opacity: 0.9 }}>
+                          Based on {averageReschedulingTime.totalReschedules} reschedules
+                        </Typography>
+                      </CardContent>
+                    </Card>
+                  </Box>
+
+                  {/* Time Distribution */}
+                  {averageReschedulingTime.timeDistribution && averageReschedulingTime.timeDistribution.length > 0 && (
+                    <Box sx={{ mb: 3 }}>
+                      <Typography variant="h6" gutterBottom>
+                        Time Distribution
+                      </Typography>
+                      <Stack spacing={2} sx={{ mt: 2 }}>
+                        {averageReschedulingTime.timeDistribution.map((dist) => (
+                          <Box key={dist.range}>
+                            <Stack direction="row" justifyContent="space-between" mb={1}>
+                              <Typography variant="body2">{dist.range}</Typography>
+                              <Typography variant="body2" fontWeight={600}>
+                                {dist.count} ({dist.percentage.toFixed(1)}%)
+                              </Typography>
+                            </Stack>
+                            <Box
+                              sx={{
+                                height: 8,
+                                bgcolor: 'info.main',
+                                borderRadius: 1,
+                                width: `${dist.percentage}%`,
+                              }}
+                            />
+                          </Box>
+                        ))}
+                      </Stack>
                     </Box>
                   )}
                 </CardContent>

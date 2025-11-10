@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { authenticate, requireRole } from '../middleware/auth';
 import { WeatherAnalyticsService } from '../../services/analytics/weather-analytics.service';
 import { BookingAnalyticsService } from '../../services/analytics/booking-analytics.service';
+import { RescheduleAnalyticsService } from '../../services/analytics/reschedule-analytics.service';
 
 const router = Router();
 
@@ -152,6 +153,60 @@ router.get('/weather/conflicts', authenticate, requireRole('admin', 'instructor'
     res.status(500).json({
       error: 'Internal Server Error',
       message: error instanceof Error ? error.message : 'Failed to fetch weather conflicts',
+    });
+  }
+});
+
+/**
+ * GET /api/analytics/reschedules/successful
+ * Get successful reschedules statistics
+ * 
+ * Query params:
+ * - startDate: ISO date string (optional) - filter by confirmation date
+ * - endDate: ISO date string (optional) - filter by confirmation date
+ */
+router.get('/reschedules/successful', authenticate, requireRole('admin', 'instructor'), async (req: Request, res: Response) => {
+  try {
+    const { startDate, endDate } = req.query;
+
+    const stats = await RescheduleAnalyticsService.getSuccessfulReschedules({
+      startDate: startDate ? new Date(startDate as string) : undefined,
+      endDate: endDate ? new Date(endDate as string) : undefined,
+    });
+
+    res.json(stats);
+  } catch (error) {
+    console.error('Error fetching successful reschedules:', error);
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: error instanceof Error ? error.message : 'Failed to fetch successful reschedules',
+    });
+  }
+});
+
+/**
+ * GET /api/analytics/reschedules/average-time
+ * Get average rescheduling time statistics
+ * 
+ * Query params:
+ * - startDate: ISO date string (optional) - filter by confirmation date
+ * - endDate: ISO date string (optional) - filter by confirmation date
+ */
+router.get('/reschedules/average-time', authenticate, requireRole('admin', 'instructor'), async (req: Request, res: Response) => {
+  try {
+    const { startDate, endDate } = req.query;
+
+    const stats = await RescheduleAnalyticsService.getAverageReschedulingTime({
+      startDate: startDate ? new Date(startDate as string) : undefined,
+      endDate: endDate ? new Date(endDate as string) : undefined,
+    });
+
+    res.json(stats);
+  } catch (error) {
+    console.error('Error fetching average rescheduling time:', error);
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: error instanceof Error ? error.message : 'Failed to fetch average rescheduling time',
     });
   }
 });

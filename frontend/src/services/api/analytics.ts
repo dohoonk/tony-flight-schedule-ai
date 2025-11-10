@@ -114,6 +114,35 @@ export interface WeatherConflicts {
   }>;
 }
 
+export interface SuccessfulReschedules {
+  totalSuccessful: number;
+  reschedulesByDate: Array<{
+    date: string;
+    count: number;
+  }>;
+  reschedulesByTrainingLevel: Array<{
+    trainingLevel: string;
+    count: number;
+    percentage: number;
+  }>;
+  averageTimeToConfirm: number; // in hours
+  timeSeries: Array<{
+    date: string;
+    count: number;
+  }>;
+}
+
+export interface AverageReschedulingTime {
+  averageTimeHours: number;
+  averageTimeDays: number;
+  totalReschedules: number;
+  timeDistribution: Array<{
+    range: string;
+    count: number;
+    percentage: number;
+  }>;
+}
+
 export interface AnalyticsQueryParams {
   startDate?: string;
   endDate?: string;
@@ -187,6 +216,30 @@ export const analyticsAPI = {
     if (params?.endDate) queryParams.append('endDate', params.endDate);
 
     const response = await api.get(`/api/analytics/weather/conflicts?${queryParams.toString()}`);
+    return response.data;
+  },
+
+  /**
+   * Get successful reschedules statistics
+   */
+  async getSuccessfulReschedules(params?: AnalyticsQueryParams): Promise<SuccessfulReschedules> {
+    const queryParams = new URLSearchParams();
+    if (params?.startDate) queryParams.append('startDate', params.startDate);
+    if (params?.endDate) queryParams.append('endDate', params.endDate);
+
+    const response = await api.get(`/api/analytics/reschedules/successful?${queryParams.toString()}`);
+    return response.data;
+  },
+
+  /**
+   * Get average rescheduling time statistics
+   */
+  async getAverageReschedulingTime(params?: AnalyticsQueryParams): Promise<AverageReschedulingTime> {
+    const queryParams = new URLSearchParams();
+    if (params?.startDate) queryParams.append('startDate', params.startDate);
+    if (params?.endDate) queryParams.append('endDate', params.endDate);
+
+    const response = await api.get(`/api/analytics/reschedules/average-time?${queryParams.toString()}`);
     return response.data;
   },
 };
