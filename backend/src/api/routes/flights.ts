@@ -616,8 +616,9 @@ router.put('/:id', authenticate, requireRole('admin', 'instructor'), async (req:
 /**
  * DELETE /api/flights/:id
  * Cancel a flight
+ * Students can cancel their own flights, instructors can cancel flights assigned to them, admins can cancel any flight
  */
-router.delete('/:id', authenticate, requireRole('admin', 'instructor'), async (req: Request, res: Response) => {
+router.delete('/:id', authenticate, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -634,8 +635,22 @@ router.delete('/:id', authenticate, requireRole('admin', 'instructor'), async (r
     }
 
     // Role-based access control
-    if (req.user?.role === 'instructor') {
-      // Get instructorId from User record
+    if (req.user?.role === 'student') {
+      // Students can cancel their own flights
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { studentId: true },
+      });
+
+      if (!user || !user.studentId || flight.studentId !== user.studentId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'You can only cancel your own flights',
+        });
+        return;
+      }
+    } else if (req.user?.role === 'instructor') {
+      // Instructors can cancel flights assigned to them
       const user = await prisma.user.findUnique({
         where: { id: req.user.userId },
         select: { instructorId: true },
@@ -648,6 +663,13 @@ router.delete('/:id', authenticate, requireRole('admin', 'instructor'), async (r
         });
         return;
       }
+    } else if (req.user?.role !== 'admin') {
+      // Only students, instructors, and admins can cancel flights
+      res.status(403).json({
+        error: 'Forbidden',
+        message: 'Insufficient permissions to cancel flights',
+      });
+      return;
     }
 
     // Update status to CANCELLED instead of deleting

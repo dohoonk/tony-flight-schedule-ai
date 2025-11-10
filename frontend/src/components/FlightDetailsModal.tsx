@@ -416,6 +416,28 @@ export default function FlightDetailsModal({ flight, onClose, onUpdate }: Flight
                               </Typography>
                             </Box>
                           )}
+                          {segment.weatherConditions.conditions && (
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">
+                                Conditions
+                              </Typography>
+                              <Chip 
+                                label={segment.weatherConditions.conditions} 
+                                size="small" 
+                                color={
+                                  segment.weatherConditions.conditions.toLowerCase().includes('clear') || 
+                                  segment.weatherConditions.conditions.toLowerCase().includes('sunny')
+                                    ? 'success'
+                                    : segment.weatherConditions.conditions.toLowerCase().includes('rain') ||
+                                      segment.weatherConditions.conditions.toLowerCase().includes('thunder') ||
+                                      segment.weatherConditions.conditions.toLowerCase().includes('storm')
+                                    ? 'error'
+                                    : 'default'
+                                }
+                                sx={{ mt: 0.5 }}
+                              />
+                            </Box>
+                          )}
                           {(segment.weatherConditions.hasThunderstorm || segment.weatherConditions.hasIcing) && (
                             <Box>
                               <Typography variant="caption" color="text.secondary">

@@ -18,6 +18,7 @@ import {
   Chip,
   CircularProgress,
   IconButton,
+  Autocomplete,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
@@ -32,18 +33,73 @@ interface BookFlightDialogProps {
 }
 
 // Common airport coordinates (ICAO codes)
+// Major US airports with METAR reporting capability
 const AIRPORTS: Record<string, { lat: number; lon: number; name: string }> = {
-  KJFK: { lat: 40.6413, lon: -73.7781, name: 'John F. Kennedy International Airport' },
-  KLAX: { lat: 34.0522, lon: -118.2437, name: 'Los Angeles International Airport' },
-  KSFO: { lat: 37.6213, lon: -122.379, name: 'San Francisco International Airport' },
-  KSEA: { lat: 47.4502, lon: -122.3088, name: 'Seattle-Tacoma International Airport' },
-  KORD: { lat: 41.9742, lon: -87.9073, name: "Chicago O'Hare International Airport" },
-  KDFW: { lat: 32.8998, lon: -97.0403, name: 'Dallas/Fort Worth International Airport' },
+  // East Coast
+  KJFK: { lat: 40.6413, lon: -73.7781, name: 'John F. Kennedy International Airport (New York)' },
+  KLGA: { lat: 40.7769, lon: -73.874, name: 'LaGuardia Airport (New York)' },
+  KEWR: { lat: 40.6925, lon: -74.1687, name: 'Newark Liberty International Airport' },
+  KBOS: { lat: 42.3656, lon: -71.0096, name: 'Logan International Airport (Boston)' },
+  KPHL: { lat: 39.8719, lon: -75.2411, name: 'Philadelphia International Airport' },
+  KBWI: { lat: 39.1774, lon: -76.6684, name: 'Baltimore/Washington International Airport' },
+  KDCA: { lat: 38.8521, lon: -77.0377, name: 'Ronald Reagan Washington National Airport' },
+  KIAD: { lat: 38.9445, lon: -77.4558, name: 'Washington Dulles International Airport' },
   KMIA: { lat: 25.7959, lon: -80.287, name: 'Miami International Airport' },
-  KBOS: { lat: 42.3656, lon: -71.0096, name: 'Logan International Airport' },
-  KDEN: { lat: 39.8561, lon: -104.6737, name: 'Denver International Airport' },
+  KFLL: { lat: 26.0726, lon: -80.1528, name: 'Fort Lauderdale-Hollywood International Airport' },
+  KMCO: { lat: 28.4312, lon: -81.3083, name: 'Orlando International Airport' },
+  KTPA: { lat: 27.9755, lon: -82.5332, name: 'Tampa International Airport' },
   KATL: { lat: 33.6407, lon: -84.4277, name: 'Hartsfield-Jackson Atlanta International Airport' },
+  KCLT: { lat: 35.2144, lon: -80.9473, name: 'Charlotte Douglas International Airport' },
+  
+  // Midwest
+  KORD: { lat: 41.9742, lon: -87.9073, name: "Chicago O'Hare International Airport" },
+  KMDW: { lat: 41.7868, lon: -87.7522, name: 'Chicago Midway International Airport' },
+  KDTW: { lat: 42.2162, lon: -83.3554, name: 'Detroit Metropolitan Airport' },
+  KMSP: { lat: 44.8831, lon: -93.2218, name: 'Minneapolis-Saint Paul International Airport' },
+  KMCI: { lat: 39.2976, lon: -94.7139, name: 'Kansas City International Airport' },
+  KSTL: { lat: 38.7487, lon: -90.3700, name: 'St. Louis Lambert International Airport' },
+  KCVG: { lat: 39.0488, lon: -84.6678, name: 'Cincinnati/Northern Kentucky International Airport' },
+  KCMH: { lat: 39.9980, lon: -82.8919, name: 'John Glenn Columbus International Airport' },
+  KIND: { lat: 39.7173, lon: -86.2944, name: 'Indianapolis International Airport' },
+  
+  // West Coast
+  KLAX: { lat: 34.0522, lon: -118.2437, name: 'Los Angeles International Airport' },
+  KSNA: { lat: 33.6757, lon: -117.8682, name: 'John Wayne Airport (Orange County)' },
+  KSAN: { lat: 32.7338, lon: -117.1933, name: 'San Diego International Airport' },
+  KSFO: { lat: 37.6213, lon: -122.379, name: 'San Francisco International Airport' },
+  KOAK: { lat: 37.7213, lon: -122.2207, name: 'Oakland International Airport' },
+  KSJC: { lat: 37.3626, lon: -121.9290, name: 'San Jose International Airport' },
+  KSEA: { lat: 47.4502, lon: -122.3088, name: 'Seattle-Tacoma International Airport' },
+  KPDX: { lat: 45.5898, lon: -122.5951, name: 'Portland International Airport' },
+  KPHX: { lat: 33.4342, lon: -112.0116, name: 'Phoenix Sky Harbor International Airport' },
+  KLAS: { lat: 36.0840, lon: -115.1537, name: 'McCarran International Airport (Las Vegas)' },
+  
+  // Southwest & Texas
+  KDFW: { lat: 32.8998, lon: -97.0403, name: 'Dallas/Fort Worth International Airport' },
+  KDAL: { lat: 32.8471, lon: -96.8518, name: 'Dallas Love Field' },
+  KIAH: { lat: 29.9844, lon: -95.3414, name: 'George Bush Intercontinental Airport (Houston)' },
+  KHOU: { lat: 29.6454, lon: -95.2789, name: 'William P. Hobby Airport (Houston)' },
+  KSAT: { lat: 29.5337, lon: -98.4698, name: 'San Antonio International Airport' },
+  KAUS: { lat: 30.1945, lon: -97.6699, name: 'Austin-Bergstrom International Airport' },
+  
+  // Mountain & Central
+  KDEN: { lat: 39.8561, lon: -104.6737, name: 'Denver International Airport' },
+  KSLC: { lat: 40.7899, lon: -111.9791, name: 'Salt Lake City International Airport' },
+  KOMA: { lat: 41.3032, lon: -95.8941, name: 'Eppley Airfield (Omaha)' },
+  
+  // Additional Major Airports
+  KMEM: { lat: 35.0424, lon: -89.9767, name: 'Memphis International Airport' },
+  KMKE: { lat: 42.9472, lon: -87.8966, name: 'General Mitchell International Airport (Milwaukee)' },
+  KBNA: { lat: 36.1245, lon: -86.6782, name: 'Nashville International Airport' },
+  KRDU: { lat: 35.8776, lon: -78.7875, name: 'Raleigh-Durham International Airport' },
+  KMSY: { lat: 29.9934, lon: -90.2581, name: 'Louis Armstrong New Orleans International Airport' },
 };
+
+// Convert airports object to array for Autocomplete
+const AIRPORT_OPTIONS = Object.entries(AIRPORTS).map(([code, data]) => ({
+  code,
+  ...data,
+}));
 
 type Step = 'instructor' | 'calendar' | 'airports';
 
@@ -142,32 +198,44 @@ export default function BookFlightDialog({ open, onClose, onSuccess }: BookFligh
     setStep('airports');
   };
 
-  const handleAirportChange = (field: 'departureLocation' | 'arrivalLocation', value: string) => {
-    setFormData((prev) => {
-      const airport = AIRPORTS[value.toUpperCase()];
-      if (airport) {
-        if (field === 'departureLocation') {
-          return {
-            ...prev,
-            departureLocation: value.toUpperCase(),
-            departureLat: airport.lat,
-            departureLon: airport.lon,
-          };
-        } else {
-          return {
-            ...prev,
-            arrivalLocation: value.toUpperCase(),
-            arrivalLat: airport.lat,
-            arrivalLon: airport.lon,
-          };
-        }
-      } else {
-        return {
+  const handleAirportChange = (
+    field: 'departureLocation' | 'arrivalLocation',
+    value: { code: string; lat: number; lon: number; name: string } | null
+  ) => {
+    if (value) {
+      if (field === 'departureLocation') {
+        setFormData((prev) => ({
           ...prev,
-          [field]: value,
-        };
+          departureLocation: value.code,
+          departureLat: value.lat,
+          departureLon: value.lon,
+        }));
+      } else {
+        setFormData((prev) => ({
+          ...prev,
+          arrivalLocation: value.code,
+          arrivalLat: value.lat,
+          arrivalLon: value.lon,
+        }));
       }
-    });
+    } else {
+      // Clear the field if value is null
+      if (field === 'departureLocation') {
+        setFormData((prev) => ({
+          ...prev,
+          departureLocation: '',
+          departureLat: undefined,
+          departureLon: undefined,
+        }));
+      } else {
+        setFormData((prev) => ({
+          ...prev,
+          arrivalLocation: '',
+          arrivalLat: undefined,
+          arrivalLon: undefined,
+        }));
+      }
+    }
   };
 
   const handleManualCoordinateChange = (
@@ -515,18 +583,46 @@ export default function BookFlightDialog({ open, onClose, onSuccess }: BookFligh
           Departure Airport
         </Typography>
         <Stack spacing={2}>
-          <TextField
+          <Autocomplete
             fullWidth
-            label="Airport Code (e.g., KJFK)"
-            value={formData.departureLocation || ''}
-            onChange={(e) => handleAirportChange('departureLocation', e.target.value)}
-            placeholder="KJFK, KLAX, etc."
-            disabled={loading}
-            helperText={
-              formData.departureLocation &&
-              AIRPORTS[formData.departureLocation.toUpperCase()] &&
-              AIRPORTS[formData.departureLocation.toUpperCase()].name
+            options={AIRPORT_OPTIONS}
+            getOptionLabel={(option) => `${option.code} - ${option.name}`}
+            value={
+              formData.departureLocation
+                ? AIRPORT_OPTIONS.find((opt) => opt.code === formData.departureLocation) || null
+                : null
             }
+            onChange={(_, newValue) => handleAirportChange('departureLocation', newValue)}
+            filterOptions={(options, { inputValue }) => {
+              const searchTerm = inputValue.toLowerCase();
+              return options.filter(
+                (option) =>
+                  option.code.toLowerCase().includes(searchTerm) ||
+                  option.name.toLowerCase().includes(searchTerm)
+              );
+            }}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Search Departure Airport"
+                placeholder="Type airport code or name (e.g., KJFK or JFK)"
+                disabled={loading}
+              />
+            )}
+            renderOption={(props, option) => (
+              <Box component="li" {...props} key={option.code}>
+                <Box>
+                  <Typography variant="body1" fontWeight="bold">
+                    {option.code}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {option.name}
+                  </Typography>
+                </Box>
+              </Box>
+            )}
+            noOptionsText="No airports found"
+            disabled={loading}
           />
           <Stack direction="row" spacing={2}>
             <TextField
@@ -556,18 +652,46 @@ export default function BookFlightDialog({ open, onClose, onSuccess }: BookFligh
           Arrival Airport
         </Typography>
         <Stack spacing={2}>
-          <TextField
+          <Autocomplete
             fullWidth
-            label="Airport Code (e.g., KLAX)"
-            value={formData.arrivalLocation || ''}
-            onChange={(e) => handleAirportChange('arrivalLocation', e.target.value)}
-            placeholder="KJFK, KLAX, etc."
-            disabled={loading}
-            helperText={
-              formData.arrivalLocation &&
-              AIRPORTS[formData.arrivalLocation.toUpperCase()] &&
-              AIRPORTS[formData.arrivalLocation.toUpperCase()].name
+            options={AIRPORT_OPTIONS}
+            getOptionLabel={(option) => `${option.code} - ${option.name}`}
+            value={
+              formData.arrivalLocation
+                ? AIRPORT_OPTIONS.find((opt) => opt.code === formData.arrivalLocation) || null
+                : null
             }
+            onChange={(_, newValue) => handleAirportChange('arrivalLocation', newValue)}
+            filterOptions={(options, { inputValue }) => {
+              const searchTerm = inputValue.toLowerCase();
+              return options.filter(
+                (option) =>
+                  option.code.toLowerCase().includes(searchTerm) ||
+                  option.name.toLowerCase().includes(searchTerm)
+              );
+            }}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Search Arrival Airport"
+                placeholder="Type airport code or name (e.g., KLAX or LAX)"
+                disabled={loading}
+              />
+            )}
+            renderOption={(props, option) => (
+              <Box component="li" {...props} key={option.code}>
+                <Box>
+                  <Typography variant="body1" fontWeight="bold">
+                    {option.code}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {option.name}
+                  </Typography>
+                </Box>
+              </Box>
+            )}
+            noOptionsText="No airports found"
+            disabled={loading}
           />
           <Stack direction="row" spacing={2}>
             <TextField

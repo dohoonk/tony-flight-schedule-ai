@@ -1,6 +1,6 @@
 import prisma from '../../config/database';
 import { metarService } from './metar.service';
-import { openWeatherService } from './openweather.service';
+import { weatherAPIService } from './weatherapi.service';
 import { CeilingEstimator } from './ceiling-estimator';
 import { SafetyMinimums, TrainingLevel } from './safety-minimums';
 import { RiskScorer, RiskTier } from './risk-scorer';
@@ -43,7 +43,7 @@ function mapRiskLevel(tier: RiskTier): 'SAFE' | 'CAUTION' | 'HIGH_RISK' {
  * Weather Evaluation Service
  * 
  * Orchestrates the complete weather evaluation workflow:
- * 1. Fetch weather data (METAR for airports, OpenWeatherMap for corridors)
+ * 1. Fetch weather data (METAR for airports, WeatherAPI.com for corridors)
  * 2. Estimate ceiling for corridor waypoints
  * 3. Apply safety minimums based on training level
  * 4. Score risk for each segment
@@ -134,11 +134,41 @@ export class WeatherEvaluationService {
 
     // Step 1: Fetch weather for departure airport
     const departureIcao = flight.departureLocation.toUpperCase();
-    const departureMetar = await metarService.fetchMetar(departureIcao);
+    let departureMetar = await metarService.fetchMetar(departureIcao);
+    
+    // Always use WeatherAPI.com for visibility, wind speed, and conditions (more reliable than METAR)
+    let departureWeather: any = null;
+    try {
+      departureWeather = await weatherAPIService.fetchWeather(
+        flight.departureLat,
+        flight.departureLon
+      );
+      // Always use WeatherAPI.com visibility and wind speed
+      departureMetar.visibility = departureWeather.visibility;
+      departureMetar.windSpeed = departureWeather.windSpeed;
+      console.log(`[Weather Evaluation] Using WeatherAPI.com data for ${departureIcao}: visibility ${departureWeather.visibility.toFixed(2)} sm, wind ${departureWeather.windSpeed.toFixed(1)} kt`);
+    } catch (error) {
+      console.warn(`[Weather Evaluation] Failed to get WeatherAPI.com data for ${departureIcao}, falling back to METAR:`, error);
+    }
 
     // Step 2: Fetch weather for arrival airport
     const arrivalIcao = flight.arrivalLocation.toUpperCase();
-    const arrivalMetar = await metarService.fetchMetar(arrivalIcao);
+    let arrivalMetar = await metarService.fetchMetar(arrivalIcao);
+    
+    // Always use WeatherAPI.com for visibility, wind speed, and conditions (more reliable than METAR)
+    let arrivalWeather: any = null;
+    try {
+      arrivalWeather = await weatherAPIService.fetchWeather(
+        flight.arrivalLat,
+        flight.arrivalLon
+      );
+      // Always use WeatherAPI.com visibility and wind speed
+      arrivalMetar.visibility = arrivalWeather.visibility;
+      arrivalMetar.windSpeed = arrivalWeather.windSpeed;
+      console.log(`[Weather Evaluation] Using WeatherAPI.com data for ${arrivalIcao}: visibility ${arrivalWeather.visibility.toFixed(2)} sm, wind ${arrivalWeather.windSpeed.toFixed(1)} kt`);
+    } catch (error) {
+      console.warn(`[Weather Evaluation] Failed to get WeatherAPI.com data for ${arrivalIcao}, falling back to METAR:`, error);
+    }
 
     // Step 3: Fetch weather for corridor waypoints
     const corridorWaypoints = flight.routeSegments.map((segment) => ({
@@ -146,7 +176,7 @@ export class WeatherEvaluationService {
       lon: segment.longitude,
     }));
 
-    const corridorWeather = await openWeatherService.fetchWeatherBatch(corridorWaypoints);
+    const corridorWeather = await weatherAPIService.fetchWeatherBatch(corridorWaypoints);
 
     // Step 4: Estimate ceiling for corridor waypoints
     const estimatedCeilings = CeilingEstimator.estimateBatch(corridorWeather);
@@ -155,16 +185,20 @@ export class WeatherEvaluationService {
     const evaluations: WeatherEvaluation[] = [];
 
     // Departure evaluation
+    // Use WeatherAPI.com data for visibility, wind speed, and conditions
+    // Use METAR for ceiling (if available) and thunderstorm/icing detection
     evaluations.push({
       location: departureIcao,
-      ceiling: departureMetar.ceiling,
-      visibility: departureMetar.visibility,
-      windSpeed: departureMetar.windSpeed,
-      windGusts: departureMetar.windGusts,
-      hasThunderstorms: departureMetar.hasThunderstorms,
-      hasIcing: departureMetar.hasIcing,
-      source: 'metar',
-      timestamp: departureMetar.timestamp,
+      ceiling: departureMetar.ceiling, // METAR ceiling is more accurate
+      visibility: departureMetar.visibility, // From WeatherAPI.com
+      windSpeed: departureMetar.windSpeed, // From WeatherAPI.com
+      windGusts: departureMetar.windGusts, // From METAR (if available)
+      conditions: departureWeather?.conditions, // From WeatherAPI.com
+      cloudCover: departureWeather?.cloudCover, // From WeatherAPI.com (for clear skies check)
+      hasThunderstorms: departureMetar.hasThunderstorms, // METAR is better for this
+      hasIcing: departureMetar.hasIcing, // METAR is better for this
+      source: departureWeather ? 'weatherapi' : 'metar',
+      timestamp: departureWeather?.timestamp || departureMetar.timestamp,
     });
 
     // Corridor evaluations
@@ -179,7 +213,9 @@ export class WeatherEvaluationService {
         ceiling,
         visibility: weather.visibility,
         windSpeed: Math.round(weather.windSpeed),
-        hasThunderstorms: false, // OpenWeatherMap doesn't provide this directly
+        cloudCover: weather.cloudCover, // For clear skies check (Student Pilot)
+        conditions: weather.conditions, // From WeatherAPI.com
+        hasThunderstorms: false, // WeatherAPI.com doesn't provide this directly
         hasIcing: false, // Would need additional analysis
         source: 'estimated',
         timestamp: weather.timestamp,
@@ -187,16 +223,20 @@ export class WeatherEvaluationService {
     });
 
     // Arrival evaluation
+    // Use WeatherAPI.com data for visibility, wind speed, and conditions
+    // Use METAR for ceiling (if available) and thunderstorm/icing detection
     evaluations.push({
       location: arrivalIcao,
-      ceiling: arrivalMetar.ceiling,
-      visibility: arrivalMetar.visibility,
-      windSpeed: arrivalMetar.windSpeed,
-      windGusts: arrivalMetar.windGusts,
-      hasThunderstorms: arrivalMetar.hasThunderstorms,
-      hasIcing: arrivalMetar.hasIcing,
-      source: 'metar',
-      timestamp: arrivalMetar.timestamp,
+      ceiling: arrivalMetar.ceiling, // METAR ceiling is more accurate
+      visibility: arrivalMetar.visibility, // From WeatherAPI.com
+      windSpeed: arrivalMetar.windSpeed, // From WeatherAPI.com
+      windGusts: arrivalMetar.windGusts, // From METAR (if available)
+      conditions: arrivalWeather?.conditions, // From WeatherAPI.com
+      cloudCover: arrivalWeather?.cloudCover, // From WeatherAPI.com (for clear skies check)
+      hasThunderstorms: arrivalMetar.hasThunderstorms, // METAR is better for this
+      hasIcing: arrivalMetar.hasIcing, // METAR is better for this
+      source: arrivalWeather ? 'weatherapi' : 'metar',
+      timestamp: arrivalWeather?.timestamp || arrivalMetar.timestamp,
     });
 
     // Step 6: Score each segment
@@ -270,18 +310,32 @@ export class WeatherEvaluationService {
           riskLevel: mapRiskLevel(segmentScore.tier),
         };
 
-        // Add METAR data for airports
-        if (evaluation.source === 'metar') {
+        // Add METAR data for airports (ceiling, thunderstorm/icing detection)
+        // WeatherAPI.com data (visibility, wind speed, conditions) is added separately
+        if (i === 0 || i === evaluations.length - 1) {
+          // This is departure or arrival airport
           snapshotData.metarRaw = evaluation.location;
-          snapshotData.ceilingFt = evaluation.ceiling || null;
-          snapshotData.visibilitySm = evaluation.visibility || null;
-          snapshotData.windSpeedKt = evaluation.windSpeed || null;
+          snapshotData.ceilingFt = evaluation.ceiling || null; // From METAR
+          snapshotData.visibilitySm = evaluation.visibility || null; // From WeatherAPI.com
+          snapshotData.windSpeedKt = evaluation.windSpeed || null; // From WeatherAPI.com
           snapshotData.windDirection = null; // Could add if available
-          snapshotData.hasThunderstorm = evaluation.hasThunderstorms;
-          snapshotData.hasIcing = evaluation.hasIcing;
+          snapshotData.hasThunderstorm = evaluation.hasThunderstorms; // From METAR
+          snapshotData.hasIcing = evaluation.hasIcing; // From METAR
+          snapshotData.conditions = evaluation.conditions || null; // From WeatherAPI.com
+          
+          // Store WeatherAPI.com data if available
+          if (i === 0 && departureWeather) {
+            snapshotData.temperatureC = departureWeather.temperature;
+            snapshotData.dewpointC = departureWeather.dewpoint;
+            snapshotData.cloudCoverPercent = departureWeather.cloudCover;
+          } else if (i === evaluations.length - 1 && arrivalWeather) {
+            snapshotData.temperatureC = arrivalWeather.temperature;
+            snapshotData.dewpointC = arrivalWeather.dewpoint;
+            snapshotData.cloudCoverPercent = arrivalWeather.cloudCover;
+          }
         }
 
-        // Add OpenWeatherMap data for corridor
+        // Add WeatherAPI.com data for corridor
         if (evaluation.source === 'estimated' && i > 0 && i < evaluations.length - 1) {
           const corridorIndex = i - 1;
           const weather = corridorWeather[corridorIndex];
@@ -290,6 +344,7 @@ export class WeatherEvaluationService {
           snapshotData.cloudCoverPercent = weather.cloudCover;
           snapshotData.estimatedCeilingFt = evaluation.ceiling || null;
           snapshotData.visibilityMeters = weather.visibility ? weather.visibility * 1609.34 : null; // Convert sm to meters
+          snapshotData.conditions = evaluation.conditions || null;
         }
 
         await tx.weatherSnapshot.create({

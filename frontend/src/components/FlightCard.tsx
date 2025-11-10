@@ -17,7 +17,8 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import PersonIcon from '@mui/icons-material/Person';
 import SchoolIcon from '@mui/icons-material/School';
-import { Flight } from '../services/api/flights';
+import CancelIcon from '@mui/icons-material/Cancel';
+import { Flight, flightAPI } from '../services/api/flights';
 import { weatherAPI } from '../services/api/weather';
 import RiskIndicator from './RiskIndicator';
 import FlightDetailsModal from './FlightDetailsModal';
@@ -30,6 +31,7 @@ interface FlightCardProps {
 export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
   const [showDetails, setShowDetails] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   const handleRefreshWeather = async () => {
     try {
@@ -42,6 +44,24 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
       alert(message);
     } finally {
       setRefreshing(false);
+    }
+  };
+
+  const handleCancelFlight = async () => {
+    if (!window.confirm('Are you sure you want to cancel this flight? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      setCancelling(true);
+      await flightAPI.cancel(flight.id);
+      onUpdate(); // Refresh the flight list
+    } catch (error: any) {
+      console.error('Error cancelling flight:', error);
+      const message = error?.response?.data?.message || error?.message || 'Failed to cancel flight';
+      alert(message);
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -79,6 +99,7 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
       : undefined);
 
   const isHighRisk = riskLevel === 'HIGH_RISK';
+  const canCancel = flight.status === 'SCHEDULED' || flight.status === 'CONFIRMED';
 
   return (
     <>
@@ -223,6 +244,18 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
                 <RefreshIcon />
               </IconButton>
             </Tooltip>
+            {canCancel && (
+              <Button
+                variant="outlined"
+                color="error"
+                startIcon={<CancelIcon />}
+                onClick={handleCancelFlight}
+                disabled={cancelling}
+                size="small"
+              >
+                {cancelling ? 'Cancelling...' : 'Cancel Booking'}
+              </Button>
+            )}
           </Stack>
 
           {isHighRisk && (

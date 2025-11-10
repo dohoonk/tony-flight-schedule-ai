@@ -1,5 +1,5 @@
 /**
- * Weather data types for METAR/TAF and OpenWeatherMap
+ * Weather data types for METAR/TAF and WeatherAPI.com
  */
 
 export interface MetarData {
@@ -58,9 +58,11 @@ export interface WeatherEvaluation {
   visibility?: number; // Statute miles
   windSpeed?: number; // Knots
   windGusts?: number; // Knots
+  cloudCover?: number; // 0-100 percentage (for clear skies check)
+  conditions?: string; // Weather condition text (e.g., "Clear", "Cloudy", "Rain")
   hasThunderstorms: boolean;
   hasIcing: boolean;
-  source: 'metar' | 'openweather' | 'estimated';
+  source: 'metar' | 'weatherapi' | 'estimated';
   timestamp: Date;
 }
 

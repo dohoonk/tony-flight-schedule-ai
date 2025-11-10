@@ -18,7 +18,7 @@ export const config = {
   openaiApiKey: process.env.OPENAI_API_KEY || '',
   
   // Weather APIs
-  openweathermapApiKey: process.env.OPENWEATHERMAP_API_KEY || '',
+  weatherapiApiKey: process.env.WEATHERAPI_API_KEY || '',
   avwxApiKey: process.env.AVWX_API_KEY || '',
   checkwxApiKey: process.env.CHECKWX_API_KEY || '',
   

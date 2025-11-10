@@ -205,8 +205,10 @@ app.post('/api/jobs/scheduler/stop', (req, res) => {
 
 // Start server with keep-alive and connection optimizations
 const PORT = config.port;
-const server = app.listen(PORT, '127.0.0.1', () => {
-  console.log(`🚀 Server running on http://127.0.0.1:${PORT}`);
+// Listen on 0.0.0.0 in production to accept external connections
+const host = config.nodeEnv === 'production' ? '0.0.0.0' : '127.0.0.1';
+const server = app.listen(PORT, host, () => {
+  console.log(`🚀 Server running on http://${host}:${PORT}`);
   console.log(`📊 Environment: ${config.nodeEnv}`);
   
   // Start job scheduler (only in production or if explicitly enabled)

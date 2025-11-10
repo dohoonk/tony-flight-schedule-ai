@@ -171,6 +171,7 @@ model WeatherSnapshot {
   estimatedCeilingFt Int?        // Calculated: (Temp - Dewpoint) * 400
   visibilityMeters  Float?
   precipitationMm    Float?
+  conditions        String?      // Weather condition text (e.g., "Clear", "Cloudy", "Rain")
   
   riskScore         Int          // 0-100 for this location
   riskLevel         RiskLevel

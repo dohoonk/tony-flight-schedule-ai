@@ -184,9 +184,18 @@ Format your response as JSON:
           throw new Error(`Slot not found: ${opt.date} ${opt.startTime}`);
         }
 
+        // Combine date and startTime to create proper datetime
+        const dateStr = opt.date; // YYYY-MM-DD
+        const timeStr = opt.startTime || slot.startTime; // HH:MM
+        const [hours, minutes] = timeStr.split(':').map(Number);
+        
+        // Create date with time component
+        const combinedDate = new Date(dateStr);
+        combinedDate.setHours(hours, minutes || 0, 0, 0);
+
         return {
-          date: new Date(opt.date),
-          startTime: opt.startTime,
+          date: combinedDate,
+          startTime: opt.startTime || slot.startTime,
           reasoning: opt.reasoning || 'No reasoning provided',
           priority: opt.priority || 999,
         };

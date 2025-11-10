@@ -5,7 +5,7 @@ import { OpenWeatherData } from './types';
  * 
  * Implements FAA-standard cloud base estimation formula for en-route weather.
  * Since METAR data is only available at airports, we estimate ceiling for flight
- * corridor waypoints using temperature and dewpoint data from OpenWeatherMap.
+ * corridor waypoints using temperature and dewpoint data from WeatherAPI.com.
  * 
  * Formula: Ceiling_ft ≈ (Temp_C - Dewpoint_C) * 400
  * 
@@ -63,7 +63,7 @@ export class CeilingEstimator {
   /**
    * Estimate ceiling from OpenWeatherData
    * 
-   * @param weatherData - OpenWeatherMap data containing temperature and dewpoint
+   * @param weatherData - WeatherAPI.com data containing temperature and dewpoint
    * @returns Estimated ceiling in feet AGL, or undefined if calculation is invalid
    */
   static estimateFromWeatherData(weatherData: OpenWeatherData): number | undefined {
@@ -74,7 +74,7 @@ export class CeilingEstimator {
    * Estimate ceiling for multiple weather data points
    * Useful for flight corridor waypoints
    * 
-   * @param weatherDataArray - Array of OpenWeatherMap data
+   * @param weatherDataArray - Array of WeatherAPI.com data
    * @returns Array of estimated ceilings (same length as input, undefined for invalid calculations)
    */
   static estimateBatch(weatherDataArray: OpenWeatherData[]): Array<number | undefined> {
