@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import { config } from './config/env';
 import prisma from './config/database';
 import { getRedisClient, closeRedisConnection } from './config/redis';
@@ -9,9 +8,47 @@ import { jobScheduler } from './jobs/scheduler';
 
 const app = express();
 
-// Middleware
-app.use(cors());
-app.use(express.json());
+// Middleware - CORS with fast preflight handling
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  const allowedOrigins = process.env.NODE_ENV === 'production' 
+    ? [process.env.FRONTEND_URL || 'http://localhost:3000']
+    : ['http://localhost:3000', 'http://127.0.0.1:3000'];
+  
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  }
+  
+  // Handle preflight immediately
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Max-Age', '86400');
+    res.setHeader('Connection', 'keep-alive');
+    console.log(`[CORS] Preflight request handled immediately at ${Date.now()}`);
+    return res.status(204).end(); // No content, immediate response
+  }
+  
+  // Add keep-alive header for all responses
+  res.setHeader('Connection', 'keep-alive');
+  
+  next();
+});
+// Configure JSON parser with size limits
+app.use(express.json({ limit: '10mb' }));
+
+// Add response timing middleware
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    if (duration > 100) {
+      console.log(`[Middleware] ${req.method} ${req.path} took ${duration}ms`);
+    }
+  });
+  next();
+});
 
 // Health check
 app.get('/health', async (req, res) => {
@@ -51,11 +88,13 @@ app.get('/api', (req, res) => {
 });
 
 // Import and mount route handlers
+import authRouter from './api/routes/auth';
 import flightsRouter from './api/routes/flights';
 import weatherRouter from './api/routes/weather';
 import rescheduleRouter from './api/routes/reschedule';
 import analyticsRouter from './api/routes/analytics';
 
+app.use('/api/auth', authRouter);
 app.use('/api/flights', flightsRouter);
 app.use('/api/flights', weatherRouter);
 app.use('/api/flights', rescheduleRouter);
@@ -160,10 +199,10 @@ app.post('/api/jobs/scheduler/stop', (req, res) => {
   }
 });
 
-// Start server
+// Start server with keep-alive and connection optimizations
 const PORT = config.port;
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
+const server = app.listen(PORT, '127.0.0.1', () => {
+  console.log(`🚀 Server running on http://127.0.0.1:${PORT}`);
   console.log(`📊 Environment: ${config.nodeEnv}`);
   
   // Start job scheduler (only in production or if explicitly enabled)
@@ -172,6 +211,11 @@ app.listen(PORT, () => {
   } else {
     console.log('⏰ Job scheduler disabled (set ENABLE_JOB_SCHEDULER=true to enable)');
   }
+  
+  // Optimize server for low latency
+  server.keepAliveTimeout = 65000; // 65 seconds
+  server.headersTimeout = 66000; // 66 seconds (must be > keepAliveTimeout)
+  server.maxConnections = 100;
 });
 
 // Graceful shutdown

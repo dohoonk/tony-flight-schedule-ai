@@ -30,6 +30,35 @@ enum RiskLevel {
   HIGH_RISK
 }
 
+enum UserRole {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}
+
+model User {
+  id                    String   @id @default(uuid())
+  email                 String   @unique
+  passwordHash          String
+  role                  UserRole
+  emailVerified         Boolean  @default(false)
+  isActive              Boolean  @default(true)
+  lastLoginAt           DateTime?
+  passwordResetToken    String?
+  passwordResetExpires  DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  
+  // Relations to Student/Instructor
+  studentId     String?  @unique
+  instructorId  String?  @unique
+  student       Student? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  instructor    Instructor? @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  
+  @@index([email])
+  @@index([role])
+}
+
 model Student {
   id            String         @id @default(uuid())
   name          String
@@ -38,6 +67,9 @@ model Student {
   trainingLevel TrainingLevel
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
+  
+  // Link to User for authentication
+  user          User?
   
   flights       Flight[]
 }
@@ -49,6 +81,9 @@ model Instructor {
   phone     String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  
+  // Link to User for authentication
+  user      User?
   
   flights   Flight[]
   availability AvailabilityWindow[]
@@ -145,6 +180,7 @@ model WeatherSnapshot {
   
   @@index([flightId])
   @@index([timestamp])
+  @@index([flightId, createdAt]) // Composite index for efficient latest snapshot queries
 }
 
 model Reschedule {
