@@ -1,8 +1,28 @@
 import { useState, useEffect } from 'react';
+import {
+  Box,
+  Container,
+  Typography,
+  Card,
+  CardContent,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Button,
+  Alert,
+  CircularProgress,
+  Paper,
+  Stack,
+} from '@mui/material';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import WarningIcon from '@mui/icons-material/Warning';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { flightAPI, Flight } from '../services/api/flights';
 import FlightCard from '../components/FlightCard';
-import RiskIndicator from '../components/RiskIndicator';
 import { apiClient } from '../services/api/client';
+import AuthScreen from '../components/AuthScreen';
+import DashboardLayout from '../components/DashboardLayout';
 
 export default function Dashboard() {
   const [flights, setFlights] = useState<Flight[]>([]);
@@ -14,7 +34,6 @@ export default function Dashboard() {
   });
 
   useEffect(() => {
-    // Only load flights if authenticated
     if (apiClient.isAuthenticated()) {
       loadFlights();
     }
@@ -28,16 +47,10 @@ export default function Dashboard() {
         status: filters.status || undefined,
         limit: 50,
       });
-      console.log('📊 API Response:', response);
-      console.log('✈️ Flights received:', response.flights?.length || 0);
-      if (response.flights && response.flights.length > 0) {
-        console.log('First flight:', response.flights[0]);
-      }
       setFlights(response.flights || []);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to load flights');
       console.error('Error loading flights:', err);
-      console.error('Error details:', err.response?.data);
     } finally {
       setLoading(false);
     }
@@ -51,17 +64,6 @@ export default function Dashboard() {
     return true;
   });
 
-  // Debug logging
-  useEffect(() => {
-    console.log('🔍 Current state:', {
-      flightsCount: flights.length,
-      filteredCount: filteredFlights.length,
-      loading,
-      error,
-      authenticated: apiClient.isAuthenticated(),
-    });
-  }, [flights, filteredFlights, loading, error]);
-
   // Group flights by risk level
   const highRiskFlights = filteredFlights.filter(
     (f) => f.currentRiskLevel === 'HIGH_RISK'
@@ -73,185 +75,209 @@ export default function Dashboard() {
     (f) => f.currentRiskLevel === 'SAFE' || !f.currentRiskLevel
   );
 
-  // Debug: Log risk summary
-  useEffect(() => {
-    if (flights.length > 0) {
-      console.log('📊 Risk Summary:', {
-        total: flights.length,
-        filtered: filteredFlights.length,
-        highRisk: highRiskFlights.length,
-        caution: cautionFlights.length,
-        safe: safeFlights.length,
-      });
-    }
-  }, [flights, filteredFlights, highRiskFlights, cautionFlights, safeFlights]);
-
   if (!apiClient.isAuthenticated()) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">Authentication Required</h2>
-          <p className="text-gray-600 mb-4">Please set your authentication token to view flights.</p>
-          <div className="space-y-4">
-            <button
-              onClick={() => {
-                // For testing: Set a test token
-                const testToken = prompt('Enter JWT token (get it with: cd backend && npm run test:auth):');
-                if (testToken) {
-                  apiClient.setToken(testToken);
-                  loadFlights();
-                }
-              }}
-              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-            >
-              Set Token
-            </button>
-            <p className="text-sm text-gray-600">
-              💡 Run <code className="bg-gray-100 px-2 py-1 rounded">cd backend && npm run test:auth</code> to generate a token
-            </p>
-          </div>
-        </div>
-      </div>
-    );
+    return <AuthScreen onAuthenticated={loadFlights} />;
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">Flight Schedule Pro</h1>
-              <p className="text-sm text-gray-600 mt-1">Weather Watch Dashboard</p>
-            </div>
-            <button
-              onClick={() => {
-                apiClient.clearToken();
-                window.location.reload();
+    <DashboardLayout>
+      <Container maxWidth="xl" sx={{ py: 4 }}>
+        {/* Risk Summary Cards */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }, gap: 3, mb: 4 }}>
+            <Card
+              sx={{
+                height: '100%',
+                borderLeft: 4,
+                borderColor: 'error.main',
+                transition: 'transform 0.2s, box-shadow 0.2s',
+                '&:hover': {
+                  transform: 'translateY(-4px)',
+                  boxShadow: 4,
+                },
               }}
-              className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900"
             >
-              Logout
-            </button>
-          </div>
-        </div>
-      </header>
+              <CardContent>
+                <Stack direction="row" alignItems="center" justifyContent="space-between">
+                  <Box>
+                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                      High Risk Flights
+                    </Typography>
+                    <Typography variant="h3" component="div" color="error.main" sx={{ fontWeight: 700 }}>
+                      {highRiskFlights.length}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Requires immediate attention
+                    </Typography>
+                  </Box>
+                  <WarningIcon sx={{ fontSize: 48, color: 'error.main', opacity: 0.3 }} />
+                </Stack>
+              </CardContent>
+            </Card>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Risk Summary */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white rounded-lg shadow p-6 border-l-4 border-risk-high">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">High Risk</p>
-                <p className="text-3xl font-bold text-risk-high mt-2">{highRiskFlights.length}</p>
-                <p className="text-xs text-gray-500 mt-1">Total: {flights.length}</p>
-              </div>
-              <RiskIndicator level="HIGH_RISK" size="lg" />
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow p-6 border-l-4 border-risk-caution">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Caution</p>
-                <p className="text-3xl font-bold text-risk-caution mt-2">{cautionFlights.length}</p>
-                <p className="text-xs text-gray-500 mt-1">Filtered: {filteredFlights.length}</p>
-              </div>
-              <RiskIndicator level="CAUTION" size="lg" />
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow p-6 border-l-4 border-risk-safe">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Safe</p>
-                <p className="text-3xl font-bold text-risk-safe mt-2">{safeFlights.length}</p>
-                <p className="text-xs text-gray-500 mt-1">Loading: {loading ? 'Yes' : 'No'}</p>
-              </div>
-              <RiskIndicator level="SAFE" size="lg" />
-            </div>
-          </div>
-        </div>
+          <Card
+              sx={{
+                height: '100%',
+                borderLeft: 4,
+                borderColor: 'warning.main',
+                transition: 'transform 0.2s, box-shadow 0.2s',
+                '&:hover': {
+                  transform: 'translateY(-4px)',
+                  boxShadow: 4,
+                },
+              }}
+            >
+              <CardContent>
+                <Stack direction="row" alignItems="center" justifyContent="space-between">
+                  <Box>
+                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                      Caution Flights
+                    </Typography>
+                    <Typography variant="h3" component="div" color="warning.main" sx={{ fontWeight: 700 }}>
+                      {cautionFlights.length}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Monitor closely
+                    </Typography>
+                  </Box>
+                  <WarningIcon sx={{ fontSize: 48, color: 'warning.main', opacity: 0.3 }} />
+                </Stack>
+              </CardContent>
+            </Card>
+
+          <Card
+              sx={{
+                height: '100%',
+                borderLeft: 4,
+                borderColor: 'success.main',
+                transition: 'transform 0.2s, box-shadow 0.2s',
+                '&:hover': {
+                  transform: 'translateY(-4px)',
+                  boxShadow: 4,
+                },
+              }}
+            >
+              <CardContent>
+                <Stack direction="row" alignItems="center" justifyContent="space-between">
+                  <Box>
+                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                      Safe Flights
+                    </Typography>
+                    <Typography variant="h3" component="div" color="success.main" sx={{ fontWeight: 700 }}>
+                      {safeFlights.length}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      All clear
+                    </Typography>
+                  </Box>
+                  <CheckCircleIcon sx={{ fontSize: 48, color: 'success.main', opacity: 0.3 }} />
+                </Stack>
+              </CardContent>
+            </Card>
+        </Box>
 
         {/* Filters */}
-        <div className="bg-white rounded-lg shadow p-4 mb-6">
-          <div className="flex flex-wrap gap-4">
-            <select
-              value={filters.status}
-              onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-            >
-              <option value="">All Statuses</option>
-              <option value="SCHEDULED">Scheduled</option>
-              <option value="CONFIRMED">Confirmed</option>
-              <option value="CANCELLED">Cancelled</option>
-              <option value="RESCHEDULED">Rescheduled</option>
-            </select>
-            <select
-              value={filters.riskLevel}
-              onChange={(e) => setFilters({ ...filters, riskLevel: e.target.value })}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-            >
-              <option value="">All Risk Levels</option>
-              <option value="HIGH_RISK">High Risk</option>
-              <option value="CAUTION">Caution</option>
-              <option value="SAFE">Safe</option>
-            </select>
-            <button
+        <Paper elevation={1} sx={{ p: 3, mb: 3 }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-end">
+            <FormControl size="small" sx={{ minWidth: 200 }}>
+              <InputLabel>Status</InputLabel>
+              <Select
+                value={filters.status}
+                label="Status"
+                onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+              >
+                <MenuItem value="">All Statuses</MenuItem>
+                <MenuItem value="SCHEDULED">Scheduled</MenuItem>
+                <MenuItem value="CONFIRMED">Confirmed</MenuItem>
+                <MenuItem value="CANCELLED">Cancelled</MenuItem>
+                <MenuItem value="RESCHEDULED">Rescheduled</MenuItem>
+              </Select>
+            </FormControl>
+
+            <FormControl size="small" sx={{ minWidth: 200 }}>
+              <InputLabel>Risk Level</InputLabel>
+              <Select
+                value={filters.riskLevel}
+                label="Risk Level"
+                onChange={(e) => setFilters({ ...filters, riskLevel: e.target.value })}
+              >
+                <MenuItem value="">All Risk Levels</MenuItem>
+                <MenuItem value="HIGH_RISK">High Risk</MenuItem>
+                <MenuItem value="CAUTION">Caution</MenuItem>
+                <MenuItem value="SAFE">Safe</MenuItem>
+              </Select>
+            </FormControl>
+
+            <Button
+              variant="outlined"
+              startIcon={<RefreshIcon />}
               onClick={loadFlights}
-              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+              disabled={loading}
             >
               Refresh
-            </button>
-          </div>
-        </div>
+            </Button>
+
+            {(filters.status || filters.riskLevel) && (
+              <Button
+                variant="text"
+                onClick={() => setFilters({ status: '', riskLevel: '' })}
+                size="small"
+              >
+                Clear Filters
+              </Button>
+            )}
+          </Stack>
+        </Paper>
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg mb-6">
+          <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
             {error}
-          </div>
+          </Alert>
+        )}
+
+        {/* Results Count */}
+        {!loading && filteredFlights.length > 0 && (
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="body2" color="text.secondary">
+              Showing <strong>{filteredFlights.length}</strong> of <strong>{flights.length}</strong> flights
+            </Typography>
+          </Box>
         )}
 
         {/* Flight List */}
         {loading ? (
-          <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-            <p className="mt-4 text-gray-600">Loading flights...</p>
-          </div>
+          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
+            <Stack alignItems="center" spacing={2}>
+              <CircularProgress size={60} />
+              <Typography variant="body1" color="text.secondary">
+                Loading flights...
+              </Typography>
+            </Stack>
+          </Box>
         ) : filteredFlights.length === 0 ? (
-          <div className="text-center py-12 bg-white rounded-lg shadow">
-            <p className="text-gray-600 mb-2">No flights found</p>
-            <p className="text-sm text-gray-500">
-              Total flights in database: {flights.length} | 
-              Filtered: {filteredFlights.length} | 
-              Active filters: {filters.status || 'none'} / {filters.riskLevel || 'none'}
-            </p>
+          <Paper sx={{ p: 6, textAlign: 'center' }}>
+            <Typography variant="h6" color="text.secondary" gutterBottom>
+              No flights found
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              {flights.length > 0
+                ? `No flights match your filters. Total flights: ${flights.length}`
+                : 'No flights in the system'}
+            </Typography>
             {flights.length > 0 && (
-              <button
-                onClick={() => setFilters({ status: '', riskLevel: '' })}
-                className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-              >
+              <Button variant="outlined" onClick={() => setFilters({ status: '', riskLevel: '' })}>
                 Clear Filters
-              </button>
+              </Button>
             )}
-          </div>
+          </Paper>
         ) : (
-          <div className="space-y-4">
-            <div className="mb-4 text-sm text-gray-600">
-              Showing {filteredFlights.length} of {flights.length} flights
-            </div>
-            {filteredFlights.map((flight) => {
-              console.log('🎫 Rendering flight:', flight.id, flight.departureLocation, '→', flight.arrivalLocation);
-              return (
-                <FlightCard key={flight.id} flight={flight} onUpdate={loadFlights} />
-              );
-            })}
-          </div>
+          <Stack spacing={2}>
+            {filteredFlights.map((flight) => (
+              <FlightCard key={flight.id} flight={flight} onUpdate={loadFlights} />
+            ))}
+          </Stack>
         )}
-      </main>
-    </div>
+      </Container>
+    </DashboardLayout>
   );
 }
-

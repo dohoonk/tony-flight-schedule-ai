@@ -1,4 +1,22 @@
 import { useState } from 'react';
+import {
+  Card,
+  CardContent,
+  CardActions,
+  Typography,
+  Button,
+  Stack,
+  Box,
+  Chip,
+  IconButton,
+  Tooltip,
+  Divider,
+} from '@mui/material';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import ScheduleIcon from '@mui/icons-material/Schedule';
+import PersonIcon from '@mui/icons-material/Person';
+import SchoolIcon from '@mui/icons-material/School';
 import { Flight } from '../services/api/flights';
 import { weatherAPI } from '../services/api/weather';
 import RiskIndicator from './RiskIndicator';
@@ -37,18 +55,18 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
     });
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string): 'default' | 'primary' | 'success' | 'error' | 'warning' => {
     switch (status) {
       case 'SCHEDULED':
-        return 'bg-blue-100 text-blue-800';
+        return 'primary';
       case 'CONFIRMED':
-        return 'bg-green-100 text-green-800';
+        return 'success';
       case 'CANCELLED':
-        return 'bg-red-100 text-red-800';
+        return 'error';
       case 'RESCHEDULED':
-        return 'bg-yellow-100 text-yellow-800';
+        return 'warning';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'default';
     }
   };
 
@@ -60,81 +78,150 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
         : 'SAFE' 
       : undefined);
 
+  const isHighRisk = riskLevel === 'HIGH_RISK';
+
   return (
     <>
-      <div className="bg-white rounded-lg shadow-lg hover:shadow-xl transition-shadow p-6 border-2 border-blue-400 mb-4" style={{ minHeight: '200px' }}>
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <div className="flex items-center gap-4 mb-3 flex-wrap">
-              <h3 className="text-xl font-semibold text-gray-900">
-                {flight.departureLocation} → {flight.arrivalLocation}
-              </h3>
-              {riskLevel && (
-                <RiskIndicator
-                  level={riskLevel}
-                  score={flight.currentRiskScore}
-                  size="sm"
-                />
-              )}
-              <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(flight.status)}`}>
-                {flight.status}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-600 mb-4">
-              <div>
-                <p className="font-medium text-gray-900">Scheduled</p>
-                <p>{formatDate(flight.scheduledDate)}</p>
-              </div>
-              {flight.student && (
-                <div>
-                  <p className="font-medium text-gray-900">Student</p>
-                  <p>{flight.student.name}</p>
-                  <p className="text-xs text-gray-500">{flight.student.trainingLevel}</p>
-                </div>
-              )}
-              {flight.instructor && (
-                <div>
-                  <p className="font-medium text-gray-900">Instructor</p>
-                  <p>{flight.instructor.name}</p>
-                </div>
-              )}
-              <div>
-                <p className="font-medium text-gray-900">Risk Score</p>
-                {flight.currentRiskScore !== undefined && flight.currentRiskScore !== null ? (
-                  <p className="text-lg font-bold">{flight.currentRiskScore}/100</p>
-                ) : (
-                  <p className="text-sm text-gray-500 italic">Not evaluated yet</p>
+      <Card
+        elevation={isHighRisk ? 4 : 2}
+        sx={{
+          transition: 'all 0.3s ease',
+          borderLeft: isHighRisk ? 4 : 0,
+          borderColor: isHighRisk ? 'error.main' : 'transparent',
+          '&:hover': {
+            elevation: 6,
+            transform: 'translateY(-2px)',
+          },
+        }}
+      >
+        <CardContent>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent="space-between">
+            {/* Flight Route */}
+            <Box sx={{ flex: 1 }}>
+              <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
+                <Typography variant="h6" component="h3" sx={{ fontWeight: 600 }}>
+                  {flight.departureLocation} → {flight.arrivalLocation}
+                </Typography>
+                {riskLevel && (
+                  <RiskIndicator level={riskLevel} score={flight.currentRiskScore} size="small" />
                 )}
-              </div>
-            </div>
+                <Chip
+                  label={flight.status}
+                  color={getStatusColor(flight.status)}
+                  size="small"
+                  variant="outlined"
+                />
+              </Stack>
+            </Box>
+          </Stack>
 
-            <div className="flex gap-2">
-              <button
-                onClick={() => setShowDetails(true)}
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium"
-              >
-                View Details
-              </button>
-              <button
+          <Divider sx={{ my: 2 }} />
+
+          {/* Flight Details Grid */}
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+              gap: 2,
+              mb: 2,
+            }}
+          >
+            <Stack direction="row" spacing={1} alignItems="center">
+              <ScheduleIcon fontSize="small" color="action" />
+              <Box>
+                <Typography variant="caption" color="text.secondary" display="block">
+                  Scheduled
+                </Typography>
+                <Typography variant="body2" fontWeight={500}>
+                  {formatDate(flight.scheduledDate)}
+                </Typography>
+              </Box>
+            </Stack>
+
+            {flight.student && (
+              <Stack direction="row" spacing={1} alignItems="center">
+                <SchoolIcon fontSize="small" color="action" />
+                <Box>
+                  <Typography variant="caption" color="text.secondary" display="block">
+                    Student
+                  </Typography>
+                  <Typography variant="body2" fontWeight={500}>
+                    {flight.student.name}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {flight.student.trainingLevel}
+                  </Typography>
+                </Box>
+              </Stack>
+            )}
+
+            {flight.instructor && (
+              <Stack direction="row" spacing={1} alignItems="center">
+                <PersonIcon fontSize="small" color="action" />
+                <Box>
+                  <Typography variant="caption" color="text.secondary" display="block">
+                    Instructor
+                  </Typography>
+                  <Typography variant="body2" fontWeight={500}>
+                    {flight.instructor.name}
+                  </Typography>
+                </Box>
+              </Stack>
+            )}
+
+            <Box>
+              <Typography variant="caption" color="text.secondary" display="block">
+                Risk Score
+              </Typography>
+              {flight.currentRiskScore !== undefined && flight.currentRiskScore !== null ? (
+                <Typography variant="h6" component="span" fontWeight={700} color={isHighRisk ? 'error.main' : 'text.primary'}>
+                  {flight.currentRiskScore}/100
+                </Typography>
+              ) : (
+                <Typography variant="body2" color="text.secondary" fontStyle="italic">
+                  Not evaluated
+                </Typography>
+              )}
+            </Box>
+          </Box>
+        </CardContent>
+
+        <Divider />
+
+        <CardActions sx={{ px: 2, py: 1.5, justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+          <Stack direction="row" spacing={1} flexWrap="wrap">
+            <Button
+              variant="contained"
+              startIcon={<VisibilityIcon />}
+              onClick={() => setShowDetails(true)}
+              size="small"
+            >
+              View Details
+            </Button>
+            <Tooltip title="Refresh weather data">
+              <IconButton
                 onClick={handleRefreshWeather}
                 disabled={refreshing}
-                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium disabled:opacity-50"
+                size="small"
+                color="primary"
               >
-                {refreshing ? 'Refreshing...' : 'Refresh Weather'}
-              </button>
-              {flight.currentRiskLevel === 'HIGH_RISK' && (
-                <button
-                  onClick={() => setShowDetails(true)}
-                  className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium"
-                >
-                  View Reschedule Options
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+                <RefreshIcon />
+              </IconButton>
+            </Tooltip>
+          </Stack>
+
+          {isHighRisk && (
+            <Button
+              variant="contained"
+              color="error"
+              onClick={() => setShowDetails(true)}
+              size="small"
+            >
+              Reschedule Options
+            </Button>
+          )}
+        </CardActions>
+      </Card>
 
       {showDetails && (
         <FlightDetailsModal
@@ -146,4 +233,3 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
     </>
   );
 }
-

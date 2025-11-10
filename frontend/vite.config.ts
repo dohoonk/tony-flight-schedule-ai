@@ -19,5 +19,25 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    // Optimize for production
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // Separate MUI into its own chunk for better caching
+          'mui-vendor': ['@mui/material', '@emotion/react', '@emotion/styled'],
+          'mui-icons': ['@mui/icons-material'],
+        },
+      },
+    },
+    // Enable minification
+    minify: 'esbuild',
+    // Increase chunk size warning limit (MUI can be large)
+    chunkSizeWarningLimit: 1000,
+  },
+  optimizeDeps: {
+    // Pre-bundle MUI for faster dev server
+    include: ['@mui/material', '@emotion/react', '@emotion/styled'],
+  },
 })
 

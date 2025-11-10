@@ -1,0 +1,124 @@
+import { api } from './client';
+
+export interface WeatherStats {
+  totalEvaluations: number;
+  totalFlights: number;
+  riskDistribution: {
+    safe: number;
+    caution: number;
+    highRisk: number;
+  };
+  averageRiskScore: number;
+  riskScoreDistribution: Array<{
+    range: string;
+    count: number;
+    percentage: number;
+  }>;
+  byTrainingLevel: Array<{
+    trainingLevel: string;
+    total: number;
+    averageScore: number;
+    riskDistribution: {
+      safe: number;
+      caution: number;
+      highRisk: number;
+    };
+  }>;
+  byLocationType: Array<{
+    locationType: string;
+    total: number;
+    averageScore: number;
+  }>;
+  timeSeries: Array<{
+    date: string;
+    count: number;
+    averageScore: number;
+  }>;
+}
+
+export interface FlightRiskTrend {
+  flightId: string;
+  evaluations: Array<{
+    timestamp: string;
+    riskScore: number;
+    riskLevel: string;
+  }>;
+  trend: 'improving' | 'worsening' | 'stable';
+  averageScore: number;
+  scoreChange: number;
+}
+
+export interface HighRiskPatterns {
+  totalHighRisk: number;
+  commonFactors: {
+    thunderstorms: number;
+    icing: number;
+    lowVisibility: number;
+    lowCeiling: number;
+    highWind: number;
+  };
+  byTimeOfDay: Array<{
+    hour: number;
+    count: number;
+    percentage: number;
+  }>;
+  byDayOfWeek: Array<{
+    day: string;
+    count: number;
+    percentage: number;
+  }>;
+}
+
+export interface AnalyticsQueryParams {
+  startDate?: string;
+  endDate?: string;
+  flightId?: string;
+  trainingLevel?: string;
+  minScore?: number;
+}
+
+export const analyticsAPI = {
+  /**
+   * Get weather evaluation statistics
+   */
+  async getWeatherStats(params?: AnalyticsQueryParams): Promise<WeatherStats> {
+    const queryParams = new URLSearchParams();
+    if (params?.startDate) queryParams.append('startDate', params.startDate);
+    if (params?.endDate) queryParams.append('endDate', params.endDate);
+    if (params?.flightId) queryParams.append('flightId', params.flightId);
+    if (params?.trainingLevel) queryParams.append('trainingLevel', params.trainingLevel);
+
+    const response = await api.get(`/analytics/weather/stats?${queryParams.toString()}`);
+    return response.data;
+  },
+
+  /**
+   * Get risk trend for a specific flight
+   */
+  async getFlightRiskTrend(flightId: string): Promise<FlightRiskTrend> {
+    const response = await api.get(`/analytics/weather/flight/${flightId}/trend`);
+    return response.data;
+  },
+
+  /**
+   * Get high-risk weather patterns
+   */
+  async getHighRiskPatterns(params?: AnalyticsQueryParams): Promise<HighRiskPatterns> {
+    const queryParams = new URLSearchParams();
+    if (params?.startDate) queryParams.append('startDate', params.startDate);
+    if (params?.endDate) queryParams.append('endDate', params.endDate);
+    if (params?.minScore) queryParams.append('minScore', params.minScore.toString());
+
+    const response = await api.get(`/analytics/weather/high-risk-patterns?${queryParams.toString()}`);
+    return response.data;
+  },
+
+  /**
+   * Get accuracy metrics (admin only)
+   */
+  async getAccuracyMetrics(): Promise<any> {
+    const response = await api.get('/analytics/weather/accuracy');
+    return response.data;
+  },
+};
+

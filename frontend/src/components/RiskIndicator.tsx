@@ -1,49 +1,64 @@
+import Chip from '@mui/material/Chip';
+
 interface RiskIndicatorProps {
   level?: string;
   score?: number;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'small' | 'medium' | 'large';
 }
 
-export default function RiskIndicator({ level, score, size = 'md' }: RiskIndicatorProps) {
-  const getRiskColor = (riskLevel?: string) => {
+export default function RiskIndicator({ level, score, size = 'medium' }: RiskIndicatorProps) {
+
+  const getRiskConfig = (riskLevel?: string) => {
     switch (riskLevel) {
       case 'HIGH_RISK':
-        return 'bg-red-600 text-white';
+        return {
+          label: 'High Risk',
+          color: 'error' as const,
+          icon: '⚠️',
+        };
       case 'CAUTION':
-        return 'bg-yellow-500 text-white';
+        return {
+          label: 'Caution',
+          color: 'warning' as const,
+          icon: '⚡',
+        };
       case 'SAFE':
-        return 'bg-green-500 text-white';
+        return {
+          label: 'Safe',
+          color: 'success' as const,
+          icon: '✓',
+        };
       default:
-        return 'bg-gray-400 text-white';
+        return {
+          label: 'Unknown',
+          color: 'default' as const,
+          icon: '?',
+        };
     }
   };
 
-  const getRiskLabel = (riskLevel?: string) => {
-    switch (riskLevel) {
-      case 'HIGH_RISK':
-        return 'High Risk';
-      case 'CAUTION':
-        return 'Caution';
-      case 'SAFE':
-        return 'Safe';
-      default:
-        return 'Unknown';
-    }
-  };
-
-  const sizeClasses = {
-    sm: 'px-2 py-1 text-xs',
-    md: 'px-3 py-1.5 text-sm',
-    lg: 'px-4 py-2 text-base',
-  };
+  const config = getRiskConfig(level);
+  const chipSize = size === 'small' ? 'small' : size === 'large' ? undefined : 'medium';
 
   return (
-    <div className={`inline-flex items-center gap-2 rounded-full font-semibold ${getRiskColor(level)} ${sizeClasses[size]}`}>
-      <span>{getRiskLabel(level)}</span>
-      {score !== undefined && (
-        <span className="opacity-90">({score})</span>
-      )}
-    </div>
+    <Chip
+      label={
+        <span>
+          {config.icon} {config.label}
+          {score !== undefined && ` (${score})`}
+        </span>
+      }
+      color={config.color}
+      size={chipSize}
+      sx={{
+        fontWeight: 600,
+        ...(size === 'large' && {
+          fontSize: '1rem',
+          height: '36px',
+          padding: '0 16px',
+        }),
+      }}
+    />
   );
 }
 
