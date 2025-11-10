@@ -364,5 +364,140 @@ export class WeatherAnalyticsService {
       note: 'This feature requires storing flight completion status and comparing predicted vs actual weather conditions. Future enhancement.',
     };
   }
+
+  /**
+   * Get weather conflicts statistics (HIGH_RISK flights)
+   */
+  static async getWeatherConflicts(options: {
+    startDate?: Date;
+    endDate?: Date;
+  } = {}): Promise<{
+    totalConflicts: number;
+    conflictsByDate: Array<{
+      date: string;
+      count: number;
+    }>;
+    conflictsByTrainingLevel: Array<{
+      trainingLevel: string;
+      count: number;
+      percentage: number;
+    }>;
+    conflictsByStatus: Array<{
+      status: string;
+      count: number;
+      percentage: number;
+    }>;
+    averageRiskScore: number;
+    timeSeries: Array<{
+      date: string;
+      count: number;
+    }>;
+  }> {
+    const { startDate, endDate } = options;
+
+    // Build where clause for flights with HIGH_RISK
+    const where: any = {
+      currentRiskLevel: 'HIGH_RISK',
+    };
+
+    // Filter by when the conflict was detected (using scheduledDate)
+    if (startDate || endDate) {
+      where.scheduledDate = {};
+      if (startDate) where.scheduledDate.gte = startDate;
+      if (endDate) where.scheduledDate.lte = endDate;
+    }
+
+    // Get all HIGH_RISK flights with student data
+    const highRiskFlights = await prisma.flight.findMany({
+      where,
+      include: {
+        student: true,
+      },
+      orderBy: {
+        scheduledDate: 'asc',
+      },
+    });
+
+    const totalConflicts = highRiskFlights.length;
+
+    // Group by date (day) based on scheduledDate
+    const conflictsByDateMap = new Map<string, number>();
+    highRiskFlights.forEach((flight) => {
+      const dateKey = flight.scheduledDate.toISOString().split('T')[0]; // YYYY-MM-DD
+      conflictsByDateMap.set(dateKey, (conflictsByDateMap.get(dateKey) || 0) + 1);
+    });
+
+    const conflictsByDate = Array.from(conflictsByDateMap.entries())
+      .map(([date, count]) => ({ date, count }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    // Group by training level - include all training levels even if 0
+    const allTrainingLevels = ['STUDENT_PILOT', 'PRIVATE_PILOT', 'INSTRUMENT_RATED'];
+    const trainingLevelCounts = new Map<string, number>();
+    
+    // Initialize all training levels to 0
+    allTrainingLevels.forEach((level) => {
+      trainingLevelCounts.set(level, 0);
+    });
+    
+    // Count actual conflicts by training level
+    highRiskFlights.forEach((flight) => {
+      const level = flight.student.trainingLevel;
+      trainingLevelCounts.set(level, (trainingLevelCounts.get(level) || 0) + 1);
+    });
+
+    const conflictsByTrainingLevel = Array.from(trainingLevelCounts.entries())
+      .map(([trainingLevel, count]) => ({
+        trainingLevel,
+        count,
+        percentage: totalConflicts > 0 ? (count / totalConflicts) * 100 : 0,
+      }))
+      .sort((a, b) => {
+        // Sort by count (descending), but keep all levels visible)
+        if (b.count !== a.count) {
+          return b.count - a.count;
+        }
+        // If counts are equal, maintain consistent order
+        return allTrainingLevels.indexOf(a.trainingLevel) - allTrainingLevels.indexOf(b.trainingLevel);
+      });
+
+    // Group by status
+    const statusCounts = new Map<string, number>();
+    highRiskFlights.forEach((flight) => {
+      statusCounts.set(flight.status, (statusCounts.get(flight.status) || 0) + 1);
+    });
+
+    const conflictsByStatus = Array.from(statusCounts.entries())
+      .map(([status, count]) => ({
+        status,
+        count,
+        percentage: totalConflicts > 0 ? (count / totalConflicts) * 100 : 0,
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    // Average risk score
+    const totalScore = highRiskFlights.reduce((sum, flight) => sum + (flight.currentRiskScore || 0), 0);
+    const averageRiskScore = totalConflicts > 0 ? totalScore / totalConflicts : 0;
+
+    // Time series (daily counts)
+    const timeSeriesMap = new Map<string, number>();
+    highRiskFlights.forEach((flight) => {
+      const dateKey = flight.scheduledDate.toISOString().split('T')[0];
+      timeSeriesMap.set(dateKey, (timeSeriesMap.get(dateKey) || 0) + 1);
+    });
+
+    const timeSeries = Array.from(timeSeriesMap.entries())
+      .map(([date, count]) => ({ date, count }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    return {
+      totalConflicts,
+      conflictsByDate,
+      conflictsByTrainingLevel,
+      conflictsByStatus,
+      averageRiskScore,
+      timeSeries,
+    };
+  }
 }
 

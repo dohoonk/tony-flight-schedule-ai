@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { authenticate, requireRole } from '../middleware/auth';
 import { WeatherAnalyticsService } from '../../services/analytics/weather-analytics.service';
+import { BookingAnalyticsService } from '../../services/analytics/booking-analytics.service';
 
 const router = Router();
 
@@ -97,6 +98,60 @@ router.get('/weather/accuracy', authenticate, requireRole('admin'), async (req: 
     res.status(500).json({
       error: 'Internal Server Error',
       message: error instanceof Error ? error.message : 'Failed to fetch accuracy metrics',
+    });
+  }
+});
+
+/**
+ * GET /api/analytics/bookings
+ * Get booking statistics
+ * 
+ * Query params:
+ * - startDate: ISO date string (optional)
+ * - endDate: ISO date string (optional)
+ */
+router.get('/bookings', authenticate, requireRole('admin', 'instructor'), async (req: Request, res: Response) => {
+  try {
+    const { startDate, endDate } = req.query;
+
+    const stats = await BookingAnalyticsService.getBookingStats({
+      startDate: startDate ? new Date(startDate as string) : undefined,
+      endDate: endDate ? new Date(endDate as string) : undefined,
+    });
+
+    res.json(stats);
+  } catch (error) {
+    console.error('Error fetching booking stats:', error);
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: error instanceof Error ? error.message : 'Failed to fetch booking statistics',
+    });
+  }
+});
+
+/**
+ * GET /api/analytics/weather/conflicts
+ * Get weather conflicts statistics (HIGH_RISK flights)
+ * 
+ * Query params:
+ * - startDate: ISO date string (optional)
+ * - endDate: ISO date string (optional)
+ */
+router.get('/weather/conflicts', authenticate, requireRole('admin', 'instructor'), async (req: Request, res: Response) => {
+  try {
+    const { startDate, endDate } = req.query;
+
+    const conflicts = await WeatherAnalyticsService.getWeatherConflicts({
+      startDate: startDate ? new Date(startDate as string) : undefined,
+      endDate: endDate ? new Date(endDate as string) : undefined,
+    });
+
+    res.json(conflicts);
+  } catch (error) {
+    console.error('Error fetching weather conflicts:', error);
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: error instanceof Error ? error.message : 'Failed to fetch weather conflicts',
     });
   }
 });

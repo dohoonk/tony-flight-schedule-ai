@@ -17,7 +17,7 @@ import {
   Button,
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import { analyticsAPI, WeatherStats, HighRiskPatterns } from '../services/api/analytics';
+import { analyticsAPI, WeatherStats, HighRiskPatterns, BookingStats, WeatherConflicts } from '../services/api/analytics';
 import { apiClient } from '../services/api/client';
 import AuthScreen from '../components/AuthScreen';
 import DashboardLayout from '../components/DashboardLayout';
@@ -25,6 +25,8 @@ import DashboardLayout from '../components/DashboardLayout';
 export default function Analytics() {
   const [stats, setStats] = useState<WeatherStats | null>(null);
   const [patterns, setPatterns] = useState<HighRiskPatterns | null>(null);
+  const [bookingStats, setBookingStats] = useState<BookingStats | null>(null);
+  const [conflicts, setConflicts] = useState<WeatherConflicts | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState({
@@ -49,13 +51,17 @@ export default function Analytics() {
       if (filters.endDate) params.endDate = filters.endDate;
       if (filters.trainingLevel) params.trainingLevel = filters.trainingLevel;
 
-      const [statsData, patternsData] = await Promise.all([
+      const [statsData, patternsData, bookingStatsData, conflictsData] = await Promise.all([
         analyticsAPI.getWeatherStats(params),
         analyticsAPI.getHighRiskPatterns(params),
+        analyticsAPI.getBookingStats(params),
+        analyticsAPI.getWeatherConflicts(params),
       ]);
 
       setStats(statsData);
       setPatterns(patternsData);
+      setBookingStats(bookingStatsData);
+      setConflicts(conflictsData);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to load analytics');
       console.error('Error loading analytics:', err);
@@ -138,9 +144,169 @@ export default function Analytics() {
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
             <CircularProgress size={60} />
           </Box>
-        ) : stats && patterns ? (
+        ) : (
           <>
-            {/* Summary Cards */}
+            {/* Booking Metrics Section */}
+            {bookingStats && (
+              <Card sx={{ mb: 4 }}>
+                <CardContent>
+                  <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, mb: 3 }}>
+                    Booking Metrics
+                  </Typography>
+                  
+                  {/* Total Bookings Card */}
+                  <Box sx={{ mb: 3 }}>
+                    <Card variant="outlined" sx={{ bgcolor: 'primary.light', color: 'primary.contrastText' }}>
+                      <CardContent>
+                        <Typography variant="body2" sx={{ opacity: 0.9 }} gutterBottom>
+                          Total Bookings Created
+                        </Typography>
+                        <Typography variant="h3" sx={{ fontWeight: 700 }}>
+                          {bookingStats.totalBookings.toLocaleString()}
+                        </Typography>
+                      </CardContent>
+                    </Card>
+                  </Box>
+
+                  {/* Bookings by Status */}
+                  {bookingStats.bookingsByStatus && bookingStats.bookingsByStatus.length > 0 && (
+                    <Box sx={{ mb: 3 }}>
+                      <Typography variant="h6" gutterBottom>
+                        Bookings by Status
+                      </Typography>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2, mt: 2 }}>
+                        {bookingStats.bookingsByStatus.map((status) => (
+                          <Paper variant="outlined" sx={{ p: 2 }} key={status.status}>
+                            <Typography variant="body2" color="text.secondary" gutterBottom>
+                              {status.status}
+                            </Typography>
+                            <Typography variant="h5" sx={{ fontWeight: 600 }}>
+                              {status.count}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {status.percentage.toFixed(1)}%
+                            </Typography>
+                          </Paper>
+                        ))}
+                      </Box>
+                    </Box>
+                  )}
+
+                  {/* Bookings by Training Level */}
+                  {bookingStats.bookingsByTrainingLevel && bookingStats.bookingsByTrainingLevel.length > 0 && (
+                    <Box sx={{ mb: 3 }}>
+                      <Typography variant="h6" gutterBottom>
+                        Bookings by Training Level
+                      </Typography>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2, mt: 2 }}>
+                        {bookingStats.bookingsByTrainingLevel.map((level) => (
+                          <Paper variant="outlined" sx={{ p: 2 }} key={level.trainingLevel}>
+                            <Typography variant="subtitle2" fontWeight={600} gutterBottom>
+                              {level.trainingLevel.replace(/_/g, ' ')}
+                            </Typography>
+                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                              {level.count}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {level.percentage.toFixed(1)}% of total
+                            </Typography>
+                          </Paper>
+                        ))}
+                      </Box>
+                    </Box>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Weather Conflicts Section */}
+            {conflicts && (
+              <Card sx={{ mb: 4 }}>
+                <CardContent>
+                  <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, mb: 3 }}>
+                    Weather Conflicts Detected
+                  </Typography>
+                  
+                  {/* Total Conflicts Card */}
+                  <Box sx={{ mb: 3 }}>
+                    <Card variant="outlined" sx={{ bgcolor: 'error.light', color: 'error.contrastText' }}>
+                      <CardContent>
+                        <Typography variant="body2" sx={{ opacity: 0.9 }} gutterBottom>
+                          Total Weather Conflicts (HIGH_RISK)
+                        </Typography>
+                        <Typography variant="h3" sx={{ fontWeight: 700 }}>
+                          {conflicts.totalConflicts.toLocaleString()}
+                        </Typography>
+                        {conflicts.averageRiskScore > 0 && (
+                          <Typography variant="body2" sx={{ mt: 1, opacity: 0.9 }}>
+                            Average Risk Score: {conflicts.averageRiskScore.toFixed(1)}/100
+                          </Typography>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </Box>
+
+                  {/* Conflicts by Status */}
+                  {conflicts.conflictsByStatus && conflicts.conflictsByStatus.length > 0 && (
+                    <Box sx={{ mb: 3 }}>
+                      <Typography variant="h6" gutterBottom>
+                        Conflicts by Status
+                      </Typography>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2, mt: 2 }}>
+                        {conflicts.conflictsByStatus.map((status) => (
+                          <Paper variant="outlined" sx={{ p: 2 }} key={status.status}>
+                            <Typography variant="body2" color="text.secondary" gutterBottom>
+                              {status.status}
+                            </Typography>
+                            <Typography variant="h5" sx={{ fontWeight: 600, color: 'error.main' }}>
+                              {status.count}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {status.percentage.toFixed(1)}%
+                            </Typography>
+                          </Paper>
+                        ))}
+                      </Box>
+                    </Box>
+                  )}
+
+                  {/* Conflicts by Training Level */}
+                  {conflicts.conflictsByTrainingLevel && conflicts.conflictsByTrainingLevel.length > 0 && (
+                    <Box sx={{ mb: 3 }}>
+                      <Typography variant="h6" gutterBottom>
+                        Conflicts by Training Level
+                      </Typography>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2, mt: 2 }}>
+                        {conflicts.conflictsByTrainingLevel.map((level) => (
+                          <Paper variant="outlined" sx={{ p: 2 }} key={level.trainingLevel}>
+                            <Typography variant="subtitle2" fontWeight={600} gutterBottom>
+                              {level.trainingLevel.replace(/_/g, ' ')}
+                            </Typography>
+                            <Typography variant="h6" sx={{ fontWeight: 600, color: 'error.main' }}>
+                              {level.count}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {level.percentage.toFixed(1)}% of conflicts
+                            </Typography>
+                          </Paper>
+                        ))}
+                      </Box>
+                    </Box>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Weather Analytics Section */}
+            {stats && patterns && (
+              <>
+                <Box sx={{ mb: 4 }}>
+                  <Typography variant="h5" component="h2" gutterBottom sx={{ fontWeight: 600 }}>
+                    Weather Analytics
+                  </Typography>
+                </Box>
+
+                {/* Summary Cards */}
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 3, mb: 4 }}>
               <Card>
                 <CardContent>
@@ -336,8 +502,10 @@ export default function Analytics() {
                 </CardContent>
               </Card>
             )}
+              </>
+            )}
           </>
-        ) : null}
+        )}
       </Container>
     </DashboardLayout>
   );

@@ -244,7 +244,7 @@
         "description": "Develop a feature to track and display the number of flight bookings created, with date range filtering, on the admin analytics dashboard.",
         "details": "Create a backend service to aggregate booking data from the database. Implement a REST API endpoint `/api/analytics/bookings` that accepts query parameters for date range filtering. Ensure the endpoint returns the total count of bookings created within the specified date range. On the frontend, integrate this data into the existing admin analytics dashboard using React. Utilize existing dashboard components to display the booking metrics, ensuring the UI is consistent with current design standards.",
         "testStrategy": "1. Unit test the backend service to ensure it correctly aggregates booking data and handles date range filtering. 2. Test the REST API endpoint with various date ranges to verify accurate booking counts are returned. 3. Perform integration testing on the admin dashboard to ensure the booking metrics are displayed correctly and update dynamically based on user input. 4. Conduct user acceptance testing with admin users to validate usability and functionality.",
-        "status": "pending",
+        "status": "done",
         "dependencies": [
           7,
           9
@@ -258,7 +258,7 @@
         "description": "Implement a feature to track and display weather conflicts detected in flights on the admin dashboard, with date range filtering.",
         "details": "Develop a backend service to aggregate data on flights marked as HIGH_RISK due to weather evaluations. Use the existing WeatherAnalyticsService to retrieve and process this data. Implement a new REST API endpoint `/api/analytics/weather/conflicts` that accepts query parameters for date range filtering and returns the count of HIGH_RISK flights. On the frontend, integrate this data into the admin analytics dashboard using React, ensuring consistency with existing UI components. Utilize date range pickers to allow admins to filter the data displayed.",
         "testStrategy": "1. Unit test the backend service to ensure it correctly aggregates and filters HIGH_RISK flight data. 2. Test the REST API endpoint with various date ranges to verify accurate conflict counts are returned. 3. Perform integration testing on the admin dashboard to ensure the weather conflict metrics display correctly and update according to the selected date range.",
-        "status": "pending",
+        "status": "done",
         "dependencies": [
           8,
           11
@@ -297,7 +297,7 @@
     ],
     "metadata": {
       "created": "2025-11-09T20:36:31.302Z",
-      "updated": "2025-11-10T01:38:57.879Z",
+      "updated": "2025-11-10T01:44:21.074Z",
       "description": "Tasks for master context"
     }
   }

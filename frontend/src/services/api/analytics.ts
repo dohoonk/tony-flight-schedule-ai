@@ -69,6 +69,51 @@ export interface HighRiskPatterns {
   }>;
 }
 
+export interface BookingStats {
+  totalBookings: number;
+  bookingsByDate: Array<{
+    date: string;
+    count: number;
+  }>;
+  bookingsByStatus: Array<{
+    status: string;
+    count: number;
+    percentage: number;
+  }>;
+  bookingsByTrainingLevel: Array<{
+    trainingLevel: string;
+    count: number;
+    percentage: number;
+  }>;
+  timeSeries: Array<{
+    date: string;
+    count: number;
+  }>;
+}
+
+export interface WeatherConflicts {
+  totalConflicts: number;
+  conflictsByDate: Array<{
+    date: string;
+    count: number;
+  }>;
+  conflictsByTrainingLevel: Array<{
+    trainingLevel: string;
+    count: number;
+    percentage: number;
+  }>;
+  conflictsByStatus: Array<{
+    status: string;
+    count: number;
+    percentage: number;
+  }>;
+  averageRiskScore: number;
+  timeSeries: Array<{
+    date: string;
+    count: number;
+  }>;
+}
+
 export interface AnalyticsQueryParams {
   startDate?: string;
   endDate?: string;
@@ -118,6 +163,30 @@ export const analyticsAPI = {
    */
   async getAccuracyMetrics(): Promise<any> {
     const response = await api.get('/api/analytics/weather/accuracy');
+    return response.data;
+  },
+
+  /**
+   * Get booking statistics
+   */
+  async getBookingStats(params?: AnalyticsQueryParams): Promise<BookingStats> {
+    const queryParams = new URLSearchParams();
+    if (params?.startDate) queryParams.append('startDate', params.startDate);
+    if (params?.endDate) queryParams.append('endDate', params.endDate);
+
+    const response = await api.get(`/api/analytics/bookings?${queryParams.toString()}`);
+    return response.data;
+  },
+
+  /**
+   * Get weather conflicts statistics
+   */
+  async getWeatherConflicts(params?: AnalyticsQueryParams): Promise<WeatherConflicts> {
+    const queryParams = new URLSearchParams();
+    if (params?.startDate) queryParams.append('startDate', params.startDate);
+    if (params?.endDate) queryParams.append('endDate', params.endDate);
+
+    const response = await api.get(`/api/analytics/weather/conflicts?${queryParams.toString()}`);
     return response.data;
   },
 };
