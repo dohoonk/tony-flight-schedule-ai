@@ -18,8 +18,11 @@ import {
 import RefreshIcon from '@mui/icons-material/Refresh';
 import WarningIcon from '@mui/icons-material/Warning';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import AddIcon from '@mui/icons-material/Add';
 import { flightAPI, Flight } from '../services/api/flights';
+import { authAPI, UserInfo } from '../services/api/auth';
 import FlightCard from '../components/FlightCard';
+import BookFlightDialog from '../components/BookFlightDialog';
 import { apiClient } from '../services/api/client';
 import AuthScreen from '../components/AuthScreen';
 import DashboardLayout from '../components/DashboardLayout';
@@ -28,6 +31,8 @@ export default function Dashboard() {
   const [flights, setFlights] = useState<Flight[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
+  const [bookDialogOpen, setBookDialogOpen] = useState(false);
   const [filters, setFilters] = useState({
     status: '',
     riskLevel: '',
@@ -35,9 +40,19 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (apiClient.isAuthenticated()) {
+      loadUserInfo();
       loadFlights();
     }
   }, [filters]);
+
+  const loadUserInfo = async () => {
+    try {
+      const response = await authAPI.getCurrentUser();
+      setUserInfo(response.data);
+    } catch (err) {
+      console.error('Error loading user info:', err);
+    }
+  };
 
   const loadFlights = async () => {
     try {
@@ -175,6 +190,20 @@ export default function Dashboard() {
             </Card>
         </Box>
 
+        {/* Book Flight Button (for students) */}
+        {userInfo?.role === 'student' && (
+          <Box sx={{ mb: 3, display: 'flex', justifyContent: 'flex-end' }}>
+            <Button
+              variant="contained"
+              size="large"
+              startIcon={<AddIcon />}
+              onClick={() => setBookDialogOpen(true)}
+            >
+              Book New Flight
+            </Button>
+          </Box>
+        )}
+
         {/* Filters */}
         <Paper elevation={1} sx={{ p: 3, mb: 3 }}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-end">
@@ -278,6 +307,16 @@ export default function Dashboard() {
           </Stack>
         )}
       </Container>
+
+      {/* Book Flight Dialog */}
+      <BookFlightDialog
+        open={bookDialogOpen}
+        onClose={() => setBookDialogOpen(false)}
+        onSuccess={() => {
+          loadFlights();
+          setBookDialogOpen(false);
+        }}
+      />
     </DashboardLayout>
   );
 }

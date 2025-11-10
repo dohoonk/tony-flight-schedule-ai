@@ -105,6 +105,14 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
                 {riskLevel && (
                   <RiskIndicator level={riskLevel} score={flight.currentRiskScore} size="small" />
                 )}
+                {flight.student && (
+                  <Chip
+                    label={flight.student.trainingLevel.replace(/_/g, ' ')}
+                    size="small"
+                    color="info"
+                    variant="outlined"
+                  />
+                )}
                 <Chip
                   label={flight.status}
                   color={getStatusColor(flight.status)}
@@ -174,9 +182,16 @@ export default function FlightCard({ flight, onUpdate }: FlightCardProps) {
                 Risk Score
               </Typography>
               {flight.currentRiskScore !== undefined && flight.currentRiskScore !== null ? (
-                <Typography variant="h6" component="span" fontWeight={700} color={isHighRisk ? 'error.main' : 'text.primary'}>
-                  {flight.currentRiskScore}/100
-                </Typography>
+                <>
+                  <Typography variant="h6" component="span" fontWeight={700} color={isHighRisk ? 'error.main' : 'text.primary'}>
+                    {flight.currentRiskScore}/100
+                  </Typography>
+                  {flight.student && (
+                    <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+                      Baseline: {flight.student.trainingLevel.replace(/_/g, ' ')}
+                    </Typography>
+                  )}
+                </>
               ) : (
                 <Typography variant="body2" color="text.secondary" fontStyle="italic">
                   Not evaluated

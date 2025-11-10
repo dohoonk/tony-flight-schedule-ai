@@ -88,7 +88,7 @@ export const analyticsAPI = {
     if (params?.flightId) queryParams.append('flightId', params.flightId);
     if (params?.trainingLevel) queryParams.append('trainingLevel', params.trainingLevel);
 
-    const response = await api.get(`/analytics/weather/stats?${queryParams.toString()}`);
+    const response = await api.get(`/api/analytics/weather/stats?${queryParams.toString()}`);
     return response.data;
   },
 
@@ -96,7 +96,7 @@ export const analyticsAPI = {
    * Get risk trend for a specific flight
    */
   async getFlightRiskTrend(flightId: string): Promise<FlightRiskTrend> {
-    const response = await api.get(`/analytics/weather/flight/${flightId}/trend`);
+    const response = await api.get(`/api/analytics/weather/flight/${flightId}/trend`);
     return response.data;
   },
 
@@ -109,7 +109,7 @@ export const analyticsAPI = {
     if (params?.endDate) queryParams.append('endDate', params.endDate);
     if (params?.minScore) queryParams.append('minScore', params.minScore.toString());
 
-    const response = await api.get(`/analytics/weather/high-risk-patterns?${queryParams.toString()}`);
+    const response = await api.get(`/api/analytics/weather/high-risk-patterns?${queryParams.toString()}`);
     return response.data;
   },
 
@@ -117,7 +117,7 @@ export const analyticsAPI = {
    * Get accuracy metrics (admin only)
    */
   async getAccuracyMetrics(): Promise<any> {
-    const response = await api.get('/analytics/weather/accuracy');
+    const response = await api.get('/api/analytics/weather/accuracy');
     return response.data;
   },
 };

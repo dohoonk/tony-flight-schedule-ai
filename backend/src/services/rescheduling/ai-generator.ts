@@ -45,14 +45,17 @@ export class RescheduleOptionGenerator {
     }
 
     // Step 2: Query instructor availability
-    const availableSlots = await this.getAvailableTimeSlots(
+    const allSlots = await this.getAvailableTimeSlots(
       flight.instructorId,
       new Date(),
       daysAhead
     );
 
+    // Filter to only include slots where instructor is available (no conflicts)
+    const availableSlots = allSlots.filter((slot) => slot.instructorAvailable);
+
     if (availableSlots.length === 0) {
-      throw new Error('No available time slots found for instructor');
+      throw new Error('No available time slots found for instructor (all slots are booked or outside working hours)');
     }
 
     // Step 3: Check weather for each available slot
@@ -124,6 +127,8 @@ export class RescheduleOptionGenerator {
 
   /**
    * Get available time slots for an instructor
+   * Uses the same logic as the booking calendar: default working hours (7 AM - 5 PM) if no availability windows,
+   * and filters out conflicting flights
    */
   private static async getAvailableTimeSlots(
     instructorId: string,
@@ -135,24 +140,26 @@ export class RescheduleOptionGenerator {
     endTime: string;
     instructorAvailable: boolean;
   }>> {
+    // Default working hours: 7:00 AM to 5:00 PM
+    const DEFAULT_START_HOUR = 7;
+    const DEFAULT_END_HOUR = 17;
+    const DEFAULT_FLIGHT_DURATION_HOURS = 2; // Default flight duration in hours
+    const TIME_SLOT_INTERVAL_HOURS = 2; // 2-hour time slots
+
     const endDate = new Date(startDate);
     endDate.setDate(endDate.getDate() + daysAhead);
 
-    // Get instructor availability windows
-    const availabilityWindows = await prisma.availabilityWindow.findMany({
-      where: {
-        instructorId,
-        OR: [
-          { isRecurring: true },
-          {
-            startTime: {
-              gte: startDate,
-              lte: endDate,
-            },
-          },
-        ],
+    // Get instructor with availability windows
+    const instructor = await prisma.instructor.findUnique({
+      where: { id: instructorId },
+      include: {
+        availability: true,
       },
     });
+
+    if (!instructor) {
+      throw new Error(`Instructor ${instructorId} not found`);
+    }
 
     // Get existing flights for the instructor in this period
     const existingFlights = await prisma.flight.findMany({
@@ -163,7 +170,7 @@ export class RescheduleOptionGenerator {
           lte: endDate,
         },
         status: {
-          in: ['SCHEDULED', 'CONFIRMED'] as any,
+          in: ['SCHEDULED', 'CONFIRMED'],
         },
       },
       select: {
@@ -178,62 +185,98 @@ export class RescheduleOptionGenerator {
       instructorAvailable: boolean;
     }> = [];
 
-    // Generate time slots from availability windows
-    for (let dayOffset = 0; dayOffset < daysAhead; dayOffset++) {
-      const currentDate = new Date(startDate);
-      currentDate.setDate(currentDate.getDate() + dayOffset);
-      const dayOfWeek = currentDate.getDay();
+    // Get availability windows (recurring or specific dates)
+    const availabilityWindows = instructor.availability.filter((window) => {
+      if (window.isRecurring) {
+        return true; // Include all recurring windows
+      }
+      // For non-recurring, check if it falls within the date range
+      const windowStart = new Date(window.startTime);
+      return windowStart >= startDate && windowStart <= endDate;
+    });
 
-      // Find matching availability windows
-      const matchingWindows = availabilityWindows.filter((window) => {
-        if (window.isRecurring && window.dayOfWeek !== null) {
-          return window.dayOfWeek === dayOfWeek;
-        } else if (!window.isRecurring) {
-          const windowDate = new Date(window.startTime);
-          return (
-            windowDate.getDate() === currentDate.getDate() &&
-            windowDate.getMonth() === currentDate.getMonth() &&
-            windowDate.getFullYear() === currentDate.getFullYear()
-          );
-        }
-        return false;
-      });
+    // If no availability windows, use default working hours
+    const useDefaultHours = availabilityWindows.length === 0;
 
-      // Generate slots from matching windows
-      for (const window of matchingWindows) {
-        const startTime = new Date(window.startTime);
-        const endTime = new Date(window.endTime);
+    // Iterate through each day in the range
+    const currentDate = new Date(startDate);
+    while (currentDate <= endDate) {
+      const dayOfWeek = currentDate.getDay(); // 0 = Sunday, 6 = Saturday
+      const dateStr = currentDate.toISOString().split('T')[0];
 
-        // Generate 2-hour slots
-        let slotStart = new Date(currentDate);
-        slotStart.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
+      // Determine working hours for this day
+      let dayStartHour = DEFAULT_START_HOUR;
+      let dayEndHour = DEFAULT_END_HOUR;
 
-        const slotEnd = new Date(currentDate);
-        slotEnd.setHours(endTime.getHours(), endTime.getMinutes(), 0, 0);
-
-        while (slotStart < slotEnd) {
-          const slotEndTime = new Date(slotStart);
-          slotEndTime.setHours(slotEndTime.getHours() + 2); // 2-hour flight lesson
-
-          if (slotEndTime <= slotEnd) {
-            // Check if this slot conflicts with existing flights
-            const hasConflict = existingFlights.some((flight) => {
-              const flightTime = new Date(flight.scheduledDate);
-              const timeDiff = Math.abs(flightTime.getTime() - slotStart.getTime());
-              return timeDiff < 2 * 60 * 60 * 1000; // 2 hours
-            });
-
-            slots.push({
-              date: new Date(slotStart),
-              startTime: `${slotStart.getHours().toString().padStart(2, '0')}:${slotStart.getMinutes().toString().padStart(2, '0')}`,
-              endTime: `${slotEndTime.getHours().toString().padStart(2, '0')}:${slotEndTime.getMinutes().toString().padStart(2, '0')}`,
-              instructorAvailable: !hasConflict,
-            });
+      if (!useDefaultHours) {
+        // Find matching availability window for this day
+        const dayWindow = availabilityWindows.find((window) => {
+          if (window.isRecurring && window.dayOfWeek !== null) {
+            return window.dayOfWeek === dayOfWeek;
           }
+          if (!window.isRecurring) {
+            const windowDate = new Date(window.startTime);
+            return windowDate.toISOString().split('T')[0] === dateStr;
+          }
+          return false;
+        });
 
-          slotStart.setHours(slotStart.getHours() + 2);
+        if (dayWindow) {
+          const windowStart = new Date(dayWindow.startTime);
+          const windowEnd = new Date(dayWindow.endTime);
+          dayStartHour = windowStart.getHours();
+          dayEndHour = windowEnd.getHours();
+        } else {
+          // No availability window for this day, skip
+          currentDate.setDate(currentDate.getDate() + 1);
+          continue;
         }
       }
+
+      // Generate time slots for this day
+      const slotStart = new Date(currentDate);
+      slotStart.setHours(dayStartHour, 0, 0, 0);
+
+      const slotEnd = new Date(currentDate);
+      slotEnd.setHours(dayEndHour, 0, 0, 0);
+
+      let currentSlot = new Date(slotStart);
+      while (currentSlot < slotEnd) {
+        const slotEndTime = new Date(currentSlot);
+        slotEndTime.setHours(slotEndTime.getHours() + DEFAULT_FLIGHT_DURATION_HOURS);
+
+        // Check if this slot conflicts with existing flights
+        const hasConflict = existingFlights.some((flight) => {
+          const flightStart = new Date(flight.scheduledDate);
+          const flightEnd = new Date(flightStart);
+          flightEnd.setHours(flightEnd.getHours() + DEFAULT_FLIGHT_DURATION_HOURS); // Assume same duration
+
+          // Check for overlap
+          return (
+            (currentSlot >= flightStart && currentSlot < flightEnd) ||
+            (slotEndTime > flightStart && slotEndTime <= flightEnd) ||
+            (currentSlot <= flightStart && slotEndTime >= flightEnd)
+          );
+        });
+
+        if (!hasConflict) {
+          const startTimeStr = `${currentSlot.getHours().toString().padStart(2, '0')}:${currentSlot.getMinutes().toString().padStart(2, '0')}`;
+          const endTimeStr = `${slotEndTime.getHours().toString().padStart(2, '0')}:${slotEndTime.getMinutes().toString().padStart(2, '0')}`;
+
+          slots.push({
+            date: new Date(currentSlot),
+            startTime: startTimeStr,
+            endTime: endTimeStr,
+            instructorAvailable: true,
+          });
+        }
+
+        // Move to next slot (2-hour increments)
+        currentSlot.setHours(currentSlot.getHours() + TIME_SLOT_INTERVAL_HOURS);
+      }
+
+      // Move to next day
+      currentDate.setDate(currentDate.getDate() + 1);
     }
 
     return slots;

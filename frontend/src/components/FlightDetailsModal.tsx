@@ -283,6 +283,7 @@ export default function FlightDetailsModal({ flight, onClose, onUpdate }: Flight
             </Box>
           ) : weather ? (
             <Stack spacing={3}>
+              {/* Overall Risk Summary */}
               <Box>
                 <Stack direction="row" spacing={2} alignItems="center" mb={2}>
                   <RiskIndicator
@@ -293,7 +294,7 @@ export default function FlightDetailsModal({ flight, onClose, onUpdate }: Flight
                   {weather.evaluation && (
                     <Box>
                       <Typography variant="body2" color="text.secondary">
-                        Hours until flight: <strong>{weather.evaluation.hoursUntilFlight.toFixed(1)}</strong>
+                        Hours until flight: <strong>{weather.evaluation.hoursUntilFlight?.toFixed(1) ?? 'N/A'}</strong>
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
                         Within 24h window: <strong>{weather.evaluation.isWithin24Hours ? 'Yes' : 'No'}</strong>
@@ -307,6 +308,257 @@ export default function FlightDetailsModal({ flight, onClose, onUpdate }: Flight
                   </Typography>
                 )}
               </Box>
+
+              {/* Risk Score Explanation */}
+              {weather.evaluation?.scoreExplanation && (
+                <Paper variant="outlined" sx={{ p: 2, bgcolor: 'background.default' }}>
+                  <Typography variant="subtitle2" fontWeight={600} gutterBottom>
+                    How Risk Score is Calculated
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" paragraph>
+                    {weather.evaluation.scoreExplanation.calculation}
+                  </Typography>
+                  {weather.evaluation.scoreExplanation.worstSegment && (
+                    <Box sx={{ mt: 1, p: 1.5, bgcolor: 'action.hover', borderRadius: 1 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
+                        Worst Segment:
+                      </Typography>
+                      <Typography variant="body2" fontWeight={500}>
+                        {weather.evaluation.scoreExplanation.worstSegment.location} - Score: {weather.evaluation.scoreExplanation.worstSegment.riskScore}/100
+                      </Typography>
+                    </Box>
+                  )}
+                </Paper>
+              )}
+
+              {/* Segment Breakdown */}
+              {weather.evaluation?.segments && weather.evaluation.segments.length > 0 && (
+                <Box>
+                  <Typography variant="subtitle1" fontWeight={600} gutterBottom>
+                    Segment-by-Segment Breakdown
+                  </Typography>
+                  <Stack spacing={2}>
+                    {weather.evaluation.segments.map((segment, index) => (
+                      <Paper
+                        key={index}
+                        variant="outlined"
+                        sx={{
+                          p: 2,
+                          borderLeft: 4,
+                          borderColor:
+                            segment.riskLevel === 'HIGH_RISK'
+                              ? 'error.main'
+                              : segment.riskLevel === 'CAUTION'
+                              ? 'warning.main'
+                              : 'success.main',
+                        }}
+                      >
+                        <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+                          <Box>
+                            <Typography variant="subtitle2" fontWeight={600}>
+                              {segment.location}
+                            </Typography>
+                            <Chip
+                              label={segment.locationType}
+                              size="small"
+                              variant="outlined"
+                              sx={{ mt: 0.5 }}
+                            />
+                          </Box>
+                          <Box sx={{ textAlign: 'right' }}>
+                            <RiskIndicator level={segment.riskLevel} score={segment.riskScore} size="small" />
+                            <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+                              {segment.riskScore}/100
+                            </Typography>
+                          </Box>
+                        </Stack>
+
+                        <Divider sx={{ my: 1.5 }} />
+
+                        <Typography variant="caption" color="text.secondary" gutterBottom display="block">
+                          Weather Conditions:
+                        </Typography>
+                        <Box
+                          sx={{
+                            display: 'grid',
+                            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
+                            gap: 1.5,
+                            mt: 1,
+                          }}
+                        >
+                          {segment.weatherConditions.ceiling !== undefined && (
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">
+                                Ceiling
+                              </Typography>
+                              <Typography variant="body2" fontWeight={500}>
+                                {segment.weatherConditions.ceiling} ft AGL
+                              </Typography>
+                            </Box>
+                          )}
+                          {segment.weatherConditions.visibility !== undefined && segment.weatherConditions.visibility !== null && (
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">
+                                Visibility
+                              </Typography>
+                              <Typography variant="body2" fontWeight={500}>
+                                {segment.weatherConditions.visibility.toFixed(2)} sm
+                              </Typography>
+                            </Box>
+                          )}
+                          {segment.weatherConditions.windSpeed !== undefined && (
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">
+                                Wind Speed
+                              </Typography>
+                              <Typography variant="body2" fontWeight={500}>
+                                {segment.weatherConditions.windSpeed} kt
+                              </Typography>
+                            </Box>
+                          )}
+                          {(segment.weatherConditions.hasThunderstorm || segment.weatherConditions.hasIcing) && (
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">
+                                Hazards
+                              </Typography>
+                              <Stack direction="row" spacing={0.5} sx={{ mt: 0.5 }}>
+                                {segment.weatherConditions.hasThunderstorm && (
+                                  <Chip label="Thunderstorms" size="small" color="error" />
+                                )}
+                                {segment.weatherConditions.hasIcing && (
+                                  <Chip label="Icing" size="small" color="error" />
+                                )}
+                              </Stack>
+                            </Box>
+                          )}
+                        </Box>
+
+                        {/* Detailed Score Breakdown */}
+                        {segment.scoreBreakdown && (
+                          <>
+                            <Divider sx={{ my: 2 }} />
+                            <Box>
+                              <Typography variant="subtitle2" fontWeight={600} gutterBottom>
+                                Score Calculation Breakdown
+                              </Typography>
+                              
+                              {/* Minimums vs Actual Comparison */}
+                              <Paper variant="outlined" sx={{ p: 1.5, mt: 1, bgcolor: 'background.default' }}>
+                                <Typography variant="caption" fontWeight={600} color="text.secondary" display="block" gutterBottom>
+                                  Required Minimums vs Actual Conditions:
+                                </Typography>
+                                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 1, mt: 1 }}>
+                                  <Box>
+                                    <Typography variant="caption" color="text.secondary" display="block">
+                                      Visibility
+                                    </Typography>
+                                    <Typography variant="body2" fontWeight={500}>
+                                      Min: {segment.scoreBreakdown.minimums.visibility} sm
+                                    </Typography>
+                                    <Typography 
+                                      variant="body2" 
+                                      color={segment.scoreBreakdown.actualConditions.visibility != null && 
+                                        segment.scoreBreakdown.actualConditions.visibility < segment.scoreBreakdown.minimums.visibility 
+                                        ? 'error.main' 
+                                        : 'success.main'}
+                                    >
+                                      Actual: {segment.scoreBreakdown.actualConditions.visibility != null ? segment.scoreBreakdown.actualConditions.visibility.toFixed(2) : 'N/A'} sm
+                                    </Typography>
+                                  </Box>
+                                  <Box>
+                                    <Typography variant="caption" color="text.secondary" display="block">
+                                      Ceiling
+                                    </Typography>
+                                    <Typography variant="body2" fontWeight={500}>
+                                      Min: {segment.scoreBreakdown.minimums.ceiling} ft
+                                    </Typography>
+                                    <Typography 
+                                      variant="body2" 
+                                      color={segment.scoreBreakdown.actualConditions.ceiling != null && 
+                                        segment.scoreBreakdown.actualConditions.ceiling < segment.scoreBreakdown.minimums.ceiling 
+                                        ? 'error.main' 
+                                        : 'success.main'}
+                                    >
+                                      Actual: {segment.scoreBreakdown.actualConditions.ceiling || 'N/A'} ft
+                                    </Typography>
+                                  </Box>
+                                  <Box>
+                                    <Typography variant="caption" color="text.secondary" display="block">
+                                      Wind Speed
+                                    </Typography>
+                                    <Typography variant="body2" fontWeight={500}>
+                                      Max: {segment.scoreBreakdown.minimums.maxWindSpeed} kt
+                                    </Typography>
+                                    <Typography 
+                                      variant="body2" 
+                                      color={segment.scoreBreakdown.actualConditions.windSpeed != null && 
+                                        segment.scoreBreakdown.actualConditions.windSpeed > segment.scoreBreakdown.minimums.maxWindSpeed 
+                                        ? 'error.main' 
+                                        : 'success.main'}
+                                    >
+                                      Actual: {segment.scoreBreakdown.actualConditions.windSpeed || 'N/A'} kt
+                                    </Typography>
+                                  </Box>
+                                </Box>
+                              </Paper>
+
+                              {/* Base Score */}
+                              <Box sx={{ mt: 1.5 }}>
+                                <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
+                                  Base Score: <strong>{segment.scoreBreakdown.baseScore}</strong>
+                                </Typography>
+                                {segment.scoreBreakdown.baseScore > 0 && (
+                                  <Typography variant="caption" color="text.secondary">
+                                    (Starting point when conditions fail minimums)
+                                  </Typography>
+                                )}
+                              </Box>
+
+                              {/* Contributing Factors */}
+                              {segment.scoreBreakdown.contributingFactors.length > 0 && (
+                                <Box sx={{ mt: 1.5 }}>
+                                  <Typography variant="caption" fontWeight={600} color="text.secondary" display="block" gutterBottom>
+                                    Contributing Factors:
+                                  </Typography>
+                                  <Stack spacing={0.5} sx={{ mt: 0.5 }}>
+                                    {segment.scoreBreakdown.contributingFactors.map((factor, idx) => (
+                                      <Box
+                                        key={idx}
+                                        sx={{
+                                          display: 'flex',
+                                          alignItems: 'flex-start',
+                                          gap: 1,
+                                          p: 0.75,
+                                          bgcolor: 'action.hover',
+                                          borderRadius: 0.5,
+                                        }}
+                                      >
+                                        <Typography variant="body2" sx={{ flex: 1 }}>
+                                          • {factor}
+                                        </Typography>
+                                      </Box>
+                                    ))}
+                                  </Stack>
+                                </Box>
+                              )}
+
+                              {/* Final Score */}
+                              <Box sx={{ mt: 1.5, p: 1, bgcolor: 'primary.light', borderRadius: 1 }}>
+                                <Typography variant="caption" fontWeight={600} display="block" gutterBottom>
+                                  Final Score:
+                                </Typography>
+                                <Typography variant="h6" fontWeight={700}>
+                                  {segment.riskScore}/100
+                                </Typography>
+                              </Box>
+                            </Box>
+                          </>
+                        )}
+                      </Paper>
+                    ))}
+                  </Stack>
+                </Box>
+              )}
 
               <Button
                 variant="outlined"

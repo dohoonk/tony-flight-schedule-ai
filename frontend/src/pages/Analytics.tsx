@@ -148,7 +148,7 @@ export default function Analytics() {
                       Total Evaluations
                     </Typography>
                     <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                      {stats.totalEvaluations.toLocaleString()}
+                      {stats?.totalEvaluations?.toLocaleString() ?? '0'}
                     </Typography>
                   </CardContent>
                 </Card>
@@ -159,7 +159,7 @@ export default function Analytics() {
                     Total Flights
                   </Typography>
                   <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                    {stats.totalFlights.toLocaleString()}
+                    {stats?.totalFlights?.toLocaleString() ?? '0'}
                   </Typography>
                 </CardContent>
               </Card>
@@ -170,7 +170,7 @@ export default function Analytics() {
                     Average Risk Score
                   </Typography>
                   <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                    {stats.averageRiskScore.toFixed(1)}
+                    {stats?.averageRiskScore?.toFixed(1) ?? '0.0'}
                   </Typography>
                 </CardContent>
               </Card>
@@ -181,7 +181,7 @@ export default function Analytics() {
                     High Risk Evaluations
                   </Typography>
                   <Typography variant="h4" sx={{ fontWeight: 700, color: 'error.main' }}>
-                    {stats.riskDistribution.highRisk}
+                    {stats?.riskDistribution?.highRisk ?? 0}
                   </Typography>
                 </CardContent>
               </Card>
@@ -199,8 +199,10 @@ export default function Analytics() {
                         <Stack direction="row" justifyContent="space-between" mb={1}>
                           <Typography variant="body2">Safe</Typography>
                           <Typography variant="body2" fontWeight={600}>
-                            {stats.riskDistribution.safe} (
-                            {((stats.riskDistribution.safe / stats.totalEvaluations) * 100).toFixed(1)}%)
+                            {stats?.riskDistribution?.safe ?? 0} (
+                            {stats?.totalEvaluations && stats.totalEvaluations > 0
+                              ? ((stats.riskDistribution.safe / stats.totalEvaluations) * 100).toFixed(1)
+                              : '0.0'}%)
                           </Typography>
                         </Stack>
                         <Box
@@ -208,7 +210,9 @@ export default function Analytics() {
                             height: 8,
                             bgcolor: 'success.main',
                             borderRadius: 1,
-                            width: `${(stats.riskDistribution.safe / stats.totalEvaluations) * 100}%`,
+                            width: stats?.totalEvaluations && stats.totalEvaluations > 0
+                              ? `${(stats.riskDistribution.safe / stats.totalEvaluations) * 100}%`
+                              : '0%',
                           }}
                         />
                       </Box>
@@ -216,8 +220,10 @@ export default function Analytics() {
                         <Stack direction="row" justifyContent="space-between" mb={1}>
                           <Typography variant="body2">Caution</Typography>
                           <Typography variant="body2" fontWeight={600}>
-                            {stats.riskDistribution.caution} (
-                            {((stats.riskDistribution.caution / stats.totalEvaluations) * 100).toFixed(1)}%)
+                            {stats?.riskDistribution?.caution ?? 0} (
+                            {stats?.totalEvaluations && stats.totalEvaluations > 0
+                              ? ((stats.riskDistribution.caution / stats.totalEvaluations) * 100).toFixed(1)
+                              : '0.0'}%)
                           </Typography>
                         </Stack>
                         <Box
@@ -225,7 +231,9 @@ export default function Analytics() {
                             height: 8,
                             bgcolor: 'warning.main',
                             borderRadius: 1,
-                            width: `${(stats.riskDistribution.caution / stats.totalEvaluations) * 100}%`,
+                            width: stats?.totalEvaluations && stats.totalEvaluations > 0
+                              ? `${(stats.riskDistribution.caution / stats.totalEvaluations) * 100}%`
+                              : '0%',
                           }}
                         />
                       </Box>
@@ -233,8 +241,10 @@ export default function Analytics() {
                         <Stack direction="row" justifyContent="space-between" mb={1}>
                           <Typography variant="body2">High Risk</Typography>
                           <Typography variant="body2" fontWeight={600}>
-                            {stats.riskDistribution.highRisk} (
-                            {((stats.riskDistribution.highRisk / stats.totalEvaluations) * 100).toFixed(1)}%)
+                            {stats?.riskDistribution?.highRisk ?? 0} (
+                            {stats?.totalEvaluations && stats.totalEvaluations > 0
+                              ? ((stats.riskDistribution.highRisk / stats.totalEvaluations) * 100).toFixed(1)
+                              : '0.0'}%)
                           </Typography>
                         </Stack>
                         <Box
@@ -242,7 +252,9 @@ export default function Analytics() {
                             height: 8,
                             bgcolor: 'error.main',
                             borderRadius: 1,
-                            width: `${(stats.riskDistribution.highRisk / stats.totalEvaluations) * 100}%`,
+                            width: stats?.totalEvaluations && stats.totalEvaluations > 0
+                              ? `${(stats.riskDistribution.highRisk / stats.totalEvaluations) * 100}%`
+                              : '0%',
                           }}
                         />
                       </Box>
@@ -257,14 +269,14 @@ export default function Analytics() {
                       High Risk Patterns
                     </Typography>
                     <Stack spacing={2} sx={{ mt: 2 }}>
-                      {Object.entries(patterns.commonFactors).map(([factor, count]) => (
+                      {patterns?.commonFactors && Object.entries(patterns.commonFactors).map(([factor, count]) => (
                         <Box key={factor}>
                           <Stack direction="row" justifyContent="space-between" mb={1}>
                             <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
                               {factor.replace(/([A-Z])/g, ' $1').trim()}
                             </Typography>
                             <Typography variant="body2" fontWeight={600}>
-                              {count}
+                              {count ?? 0}
                             </Typography>
                           </Stack>
                           <Box
@@ -272,7 +284,9 @@ export default function Analytics() {
                               height: 8,
                               bgcolor: 'error.main',
                               borderRadius: 1,
-                              width: `${(count / patterns.totalHighRisk) * 100}%`,
+                              width: patterns?.totalHighRisk && patterns.totalHighRisk > 0
+                                ? `${((count ?? 0) / patterns.totalHighRisk) * 100}%`
+                                : '0%',
                             }}
                           />
                         </Box>
@@ -283,7 +297,7 @@ export default function Analytics() {
             </Box>
 
             {/* By Training Level */}
-            {stats.byTrainingLevel.length > 0 && (
+            {stats?.byTrainingLevel && stats.byTrainingLevel.length > 0 && (
               <Card sx={{ mb: 4 }}>
                 <CardContent>
                   <Typography variant="h6" gutterBottom>

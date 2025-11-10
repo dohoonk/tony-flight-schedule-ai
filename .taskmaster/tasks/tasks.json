@@ -237,11 +237,67 @@
         "details": "All weather evaluations are logged to the WeatherSnapshot table in the database. Developed WeatherAnalyticsService with methods to get evaluation statistics, flight risk trends, and high-risk patterns. Created REST API endpoints at /api/analytics/weather/* with authentication for admin/instructor roles. Placeholder for accuracy metrics to be enhanced with actual flight outcomes.",
         "testStrategy": "Verify that all evaluations are logged correctly in the WeatherSnapshot table. Use the comprehensive test script to demonstrate analytics features and ensure logging accuracy.",
         "subtasks": []
+      },
+      {
+        "id": 12,
+        "title": "Implement Booking Metrics for Admin Dashboard",
+        "description": "Develop a feature to track and display the number of flight bookings created, with date range filtering, on the admin analytics dashboard.",
+        "details": "Create a backend service to aggregate booking data from the database. Implement a REST API endpoint `/api/analytics/bookings` that accepts query parameters for date range filtering. Ensure the endpoint returns the total count of bookings created within the specified date range. On the frontend, integrate this data into the existing admin analytics dashboard using React. Utilize existing dashboard components to display the booking metrics, ensuring the UI is consistent with current design standards.",
+        "testStrategy": "1. Unit test the backend service to ensure it correctly aggregates booking data and handles date range filtering. 2. Test the REST API endpoint with various date ranges to verify accurate booking counts are returned. 3. Perform integration testing on the admin dashboard to ensure the booking metrics are displayed correctly and update dynamically based on user input. 4. Conduct user acceptance testing with admin users to validate usability and functionality.",
+        "status": "pending",
+        "dependencies": [
+          7,
+          9
+        ],
+        "priority": "high",
+        "subtasks": []
+      },
+      {
+        "id": 13,
+        "title": "Track Weather Conflicts Metric for Admin Dashboard",
+        "description": "Implement a feature to track and display weather conflicts detected in flights on the admin dashboard, with date range filtering.",
+        "details": "Develop a backend service to aggregate data on flights marked as HIGH_RISK due to weather evaluations. Use the existing WeatherAnalyticsService to retrieve and process this data. Implement a new REST API endpoint `/api/analytics/weather/conflicts` that accepts query parameters for date range filtering and returns the count of HIGH_RISK flights. On the frontend, integrate this data into the admin analytics dashboard using React, ensuring consistency with existing UI components. Utilize date range pickers to allow admins to filter the data displayed.",
+        "testStrategy": "1. Unit test the backend service to ensure it correctly aggregates and filters HIGH_RISK flight data. 2. Test the REST API endpoint with various date ranges to verify accurate conflict counts are returned. 3. Perform integration testing on the admin dashboard to ensure the weather conflict metrics display correctly and update according to the selected date range.",
+        "status": "pending",
+        "dependencies": [
+          8,
+          11
+        ],
+        "priority": "high",
+        "subtasks": []
+      },
+      {
+        "id": 14,
+        "title": "Track Successful Reschedules Metric for Admin Dashboard",
+        "description": "Implement a feature to track and display successful system-suggested reschedules confirmed by users on the admin dashboard, with date range filtering.",
+        "details": "Develop a backend service to aggregate data on system-suggested reschedules that were confirmed by both students and instructors. Use the existing rescheduling workflow data to identify successful confirmations. Implement a new REST API endpoint `/api/analytics/reschedules/successful` that accepts query parameters for date range filtering and returns the count of successful reschedules. On the frontend, integrate this data into the admin analytics dashboard using React, ensuring consistency with existing UI components. Utilize date range filters to allow admins to view metrics over specific periods.",
+        "testStrategy": "1. Unit test the backend service to ensure it correctly aggregates and filters successful reschedule data. 2. Test the REST API endpoint with various date ranges to verify accurate counts of successful reschedules are returned. 3. Perform integration testing on the admin dashboard to ensure the reschedule metric is displayed correctly and updates dynamically with date range changes.",
+        "status": "pending",
+        "dependencies": [
+          10,
+          12
+        ],
+        "priority": "high",
+        "subtasks": []
+      },
+      {
+        "id": 15,
+        "title": "Track Average Rescheduling Time Metric for Admin Dashboard",
+        "description": "Calculate and display the average time taken to reschedule flights on the admin dashboard, with support for date range filtering.",
+        "details": "Develop a backend service to calculate the average time from when a flight is marked for rescheduling to when it is confirmed. Use existing rescheduling data to compute this metric. Implement a REST API endpoint `/api/analytics/reschedules/average-time` that accepts query parameters for date range filtering and returns the average rescheduling time in hours and days. On the frontend, integrate this data into the admin analytics dashboard using React, ensuring consistency with existing UI components. Utilize date range pickers to allow users to filter the data effectively.",
+        "testStrategy": "1. Unit test the backend service to ensure it accurately calculates average rescheduling times and handles date range filtering. 2. Test the REST API endpoint with various date ranges to verify it returns correct average times. 3. Perform integration testing on the admin dashboard to ensure the average rescheduling time metric is displayed correctly and updates dynamically based on user-selected date ranges.",
+        "status": "pending",
+        "dependencies": [
+          10,
+          12
+        ],
+        "priority": "high",
+        "subtasks": []
       }
     ],
     "metadata": {
       "created": "2025-11-09T20:36:31.302Z",
-      "updated": "2025-11-09T22:09:23.255Z",
+      "updated": "2025-11-10T01:38:57.879Z",
       "description": "Tasks for master context"
     }
   }

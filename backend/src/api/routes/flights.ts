@@ -19,6 +19,9 @@ const router = Router();
  * - offset: Offset for pagination (default: 0)
  */
 router.get('/', authenticate, async (req: Request, res: Response) => {
+  const startTime = Date.now();
+  const requestReceived = Date.now();
+  console.log(`[Performance] Request received at ${requestReceived}, processing started`);
   try {
     const {
       studentId,
@@ -58,70 +61,141 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
     // Role-based filtering
     if (req.user?.role === 'student') {
       // Students can only see their own flights
-      where.studentId = req.user.userId;
+      // Get studentId from User record (not userId)
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { studentId: true },
+      });
+
+      if (user && user.studentId) {
+        where.studentId = user.studentId;
+      } else {
+        // If student account not linked, return empty results
+        where.studentId = 'no-student-id';
+      }
     } else if (req.user?.role === 'instructor') {
       // Instructors can see their assigned flights
-      where.instructorId = req.user.userId;
+      // Get instructorId from User record (not userId)
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { instructorId: true },
+      });
+
+      if (user && user.instructorId) {
+        where.instructorId = user.instructorId;
+      } else {
+        // If instructor account not linked, return empty results
+        where.instructorId = 'no-instructor-id';
+      }
     }
     // Admins can see all flights
 
-    const flights = await prisma.flight.findMany({
-      where,
-      include: {
-        student: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            trainingLevel: true,
+    // Optimize: Fetch flights and count in parallel, exclude unnecessary data
+    const queryStart = Date.now();
+    const [flights, total] = await Promise.all([
+      prisma.flight.findMany({
+        where,
+        select: {
+          id: true,
+          studentId: true,
+          instructorId: true,
+          scheduledDate: true,
+          departureLocation: true,
+          departureLat: true,
+          departureLon: true,
+          arrivalLocation: true,
+          arrivalLat: true,
+          arrivalLon: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+          student: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              trainingLevel: true,
+            },
+          },
+          instructor: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
           },
         },
-        instructor: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
+        orderBy: {
+          scheduledDate: 'asc',
         },
-        routeSegments: {
-          select: {
-            id: true,
-            sequence: true,
-            latitude: true,
-            longitude: true,
-          },
-          orderBy: {
-            sequence: 'asc',
-          },
-        },
-        weatherSnapshots: {
-          orderBy: {
-            createdAt: 'desc',
-          },
-          take: 1, // Latest snapshot
-        },
-      },
-      orderBy: {
-        scheduledDate: 'asc',
-      },
-      take: parseInt(limit as string, 10),
-      skip: parseInt(offset as string, 10),
-    });
+        take: parseInt(limit as string, 10),
+        skip: parseInt(offset as string, 10),
+      }),
+      prisma.flight.count({ where }),
+    ]);
 
-    // Map flights to include currentRiskLevel and currentRiskScore from latest weather snapshot
+    const queryTime = Date.now() - queryStart;
+    console.log(`[Performance] Flight query took: ${queryTime}ms`);
+    
+    // Fetch latest weather snapshots for all flights in a single optimized query
+    const snapshotStart = Date.now();
+    const flightIds = flights.map(f => f.id);
+    let snapshotMap = new Map<string, { riskLevel: string; riskScore: number }>();
+    
+    if (flightIds.length > 0) {
+      // Fetch all snapshots for these flights, ordered by createdAt desc
+      const allSnapshots = await prisma.weatherSnapshot.findMany({
+        where: {
+          flightId: { in: flightIds },
+        },
+        select: {
+          flightId: true,
+          riskLevel: true,
+          riskScore: true,
+          createdAt: true,
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+      });
+
+      // Group by flightId and take the first (latest) snapshot for each flight
+      for (const snapshot of allSnapshots) {
+        if (!snapshotMap.has(snapshot.flightId)) {
+          snapshotMap.set(snapshot.flightId, {
+            riskLevel: snapshot.riskLevel,
+            riskScore: snapshot.riskScore,
+          });
+        }
+      }
+    }
+    const snapshotTime = Date.now() - snapshotStart;
+    console.log(`[Performance] Snapshot query took: ${snapshotTime}ms`);
+
+    // Map flights to include currentRiskLevel and currentRiskScore
+    const mapStart = Date.now();
     const flightsWithRisk = flights.map((flight) => {
-      const latestSnapshot = flight.weatherSnapshots?.[0];
+      const snapshot = snapshotMap.get(flight.id);
       return {
         ...flight,
-        currentRiskLevel: latestSnapshot?.riskLevel || null,
-        currentRiskScore: latestSnapshot?.riskScore ?? null,
-        weatherSnapshots: undefined, // Remove from response to keep it clean
+        currentRiskLevel: snapshot?.riskLevel || null,
+        currentRiskScore: snapshot?.riskScore ?? null,
       };
     });
+    const mapTime = Date.now() - mapStart;
+    const totalTime = Date.now() - startTime;
+    console.log(`[Performance] Mapping took: ${mapTime}ms`);
+    console.log(`[Performance] Total request time: ${totalTime}ms`);
+    console.log(`[Performance] Sending response with ${flightsWithRisk.length} flights`);
 
-    const total = await prisma.flight.count({ where });
-
-    res.json({
+    // Send response immediately without buffering
+    const responseStart = Date.now();
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Response-Time', `${totalTime}ms`);
+    
+    const responseData = {
       flights: flightsWithRisk,
       pagination: {
         total,
@@ -129,6 +203,16 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
         offset: parseInt(offset as string, 10),
         hasMore: total > parseInt(offset as string, 10) + parseInt(limit as string, 10),
       },
+    };
+    
+    console.log(`[Performance] About to send response at ${Date.now()}`);
+    res.json(responseData);
+    const responseSent = Date.now();
+    console.log(`[Performance] Response sent, took ${responseSent - responseStart}ms to serialize`);
+    
+    // Log when response finishes
+    res.on('finish', () => {
+      console.log(`[Performance] Response finished at ${Date.now()}, total time: ${Date.now() - startTime}ms`);
     });
   } catch (error) {
     console.error('Error fetching flights:', error);
@@ -186,20 +270,36 @@ router.get('/:id', authenticate, async (req: Request, res: Response) => {
     }
 
     // Role-based access control
-    if (req.user?.role === 'student' && flight.studentId !== req.user.userId) {
-      res.status(403).json({
-        error: 'Forbidden',
-        message: 'You can only view your own flights',
+    if (req.user?.role === 'student') {
+      // Get studentId from User record
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { studentId: true },
       });
-      return;
+
+      if (!user || !user.studentId || flight.studentId !== user.studentId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'You can only view your own flights',
+        });
+        return;
+      }
     }
 
-    if (req.user?.role === 'instructor' && flight.instructorId !== req.user.userId) {
-      res.status(403).json({
-        error: 'Forbidden',
-        message: 'You can only view flights assigned to you',
+    if (req.user?.role === 'instructor') {
+      // Get instructorId from User record
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { instructorId: true },
       });
-      return;
+
+      if (!user || !user.instructorId || flight.instructorId !== user.instructorId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'You can only view flights assigned to you',
+        });
+        return;
+      }
     }
 
     res.json(flight);
@@ -227,10 +327,18 @@ router.get('/:id', authenticate, async (req: Request, res: Response) => {
  * - arrivalLat: Latitude
  * - arrivalLon: Longitude
  */
-router.post('/', authenticate, requireRole('admin', 'instructor'), async (req: Request, res: Response) => {
+router.post('/', authenticate, async (req: Request, res: Response) => {
   try {
+    if (!req.user) {
+      res.status(401).json({
+        error: 'Unauthorized',
+        message: 'Authentication required',
+      });
+      return;
+    }
+
     const {
-      studentId,
+      studentId: providedStudentId,
       instructorId,
       scheduledDate,
       departureLocation,
@@ -241,11 +349,58 @@ router.post('/', authenticate, requireRole('admin', 'instructor'), async (req: R
       arrivalLon,
     } = req.body;
 
+    // Determine studentId based on user role
+    let finalStudentId: string;
+    
+    if (req.user.role === 'student') {
+      // Students can only book for themselves
+      // Get studentId from User record
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { studentId: true },
+      });
+
+      if (!user || !user.studentId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'Student account not properly linked. Please contact support.',
+        });
+        return;
+      }
+
+      finalStudentId = user.studentId;
+      
+      // Students cannot specify a different studentId
+      if (providedStudentId && providedStudentId !== finalStudentId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'Students can only book flights for themselves',
+        });
+        return;
+      }
+    } else if (req.user.role === 'admin' || req.user.role === 'instructor') {
+      // Admins and instructors can specify studentId
+      if (!providedStudentId) {
+        res.status(400).json({
+          error: 'Bad Request',
+          message: 'studentId is required',
+        });
+        return;
+      }
+      finalStudentId = providedStudentId;
+    } else {
+      res.status(403).json({
+        error: 'Forbidden',
+        message: 'Insufficient permissions to create flights',
+      });
+      return;
+    }
+
     // Validate required fields
-    if (!studentId || !instructorId || !scheduledDate || !departureLocation || !arrivalLocation) {
+    if (!instructorId || !scheduledDate || !departureLocation || !arrivalLocation) {
       res.status(400).json({
         error: 'Bad Request',
-        message: 'Missing required fields: studentId, instructorId, scheduledDate, departureLocation, arrivalLocation',
+        message: 'Missing required fields: instructorId, scheduledDate, departureLocation, arrivalLocation',
       });
       return;
     }
@@ -261,14 +416,14 @@ router.post('/', authenticate, requireRole('admin', 'instructor'), async (req: R
 
     // Verify student and instructor exist
     const [student, instructor] = await Promise.all([
-      prisma.student.findUnique({ where: { id: studentId } }),
+      prisma.student.findUnique({ where: { id: finalStudentId } }),
       prisma.instructor.findUnique({ where: { id: instructorId } }),
     ]);
 
     if (!student) {
       res.status(404).json({
         error: 'Not Found',
-        message: `Student ${studentId} not found`,
+        message: `Student ${finalStudentId} not found`,
       });
       return;
     }
@@ -284,7 +439,7 @@ router.post('/', authenticate, requireRole('admin', 'instructor'), async (req: R
     // Create flight
     const flight = await prisma.flight.create({
       data: {
-        studentId,
+        studentId: finalStudentId,
         instructorId,
         scheduledDate: new Date(scheduledDate),
         departureLocation,
@@ -300,6 +455,51 @@ router.post('/', authenticate, requireRole('admin', 'instructor'), async (req: R
         instructor: true,
       },
     });
+
+    // Automatically evaluate weather for the new flight (non-blocking)
+    // Only evaluate if flight is within 7-day window
+    const hoursUntilFlight = (flight.scheduledDate.getTime() - Date.now()) / (1000 * 60 * 60);
+    const daysUntilFlight = hoursUntilFlight / 24;
+
+    if (daysUntilFlight <= 7 && hoursUntilFlight > 0) {
+      // Create basic route segments for weather evaluation
+      // If no route segments exist, create a simple direct route
+      const existingSegments = await prisma.routeSegment.findMany({
+        where: { flightId: flight.id },
+      });
+
+      if (existingSegments.length === 0) {
+        // Create a simple direct route with departure and arrival points
+        await prisma.routeSegment.createMany({
+          data: [
+            {
+              flightId: flight.id,
+              sequence: 0,
+              latitude: flight.departureLat,
+              longitude: flight.departureLon,
+            },
+            {
+              flightId: flight.id,
+              sequence: 1,
+              latitude: flight.arrivalLat,
+              longitude: flight.arrivalLon,
+            },
+          ],
+        });
+      }
+
+      // Evaluate weather asynchronously (don't block flight creation)
+      WeatherEvaluationService.evaluateFlight(flight.id, true)
+        .then((evaluation) => {
+          console.log(`✅ Weather evaluated for flight ${flight.id}: Risk ${evaluation.overallTier} (${evaluation.overallScore}/100)`);
+        })
+        .catch((error) => {
+          // Log error but don't fail flight creation
+          console.error(`⚠️ Weather evaluation failed for flight ${flight.id}:`, error.message);
+        });
+    } else {
+      console.log(`ℹ️ Skipping weather evaluation for flight ${flight.id}: ${daysUntilFlight > 7 ? `Flight is ${Math.round(daysUntilFlight)} days away (outside 7-day window)` : 'Flight is in the past'}`);
+    }
 
     res.status(201).json(flight);
   } catch (error) {
@@ -343,12 +543,20 @@ router.put('/:id', authenticate, requireRole('admin', 'instructor'), async (req:
     }
 
     // Role-based access control
-    if (req.user?.role === 'instructor' && existingFlight.instructorId !== req.user.userId) {
-      res.status(403).json({
-        error: 'Forbidden',
-        message: 'You can only update flights assigned to you',
+    if (req.user?.role === 'instructor') {
+      // Get instructorId from User record
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { instructorId: true },
       });
-      return;
+
+      if (!user || !user.instructorId || existingFlight.instructorId !== user.instructorId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'You can only update flights assigned to you',
+        });
+        return;
+      }
     }
 
     // Build update data
@@ -426,12 +634,20 @@ router.delete('/:id', authenticate, requireRole('admin', 'instructor'), async (r
     }
 
     // Role-based access control
-    if (req.user?.role === 'instructor' && flight.instructorId !== req.user.userId) {
-      res.status(403).json({
-        error: 'Forbidden',
-        message: 'You can only cancel flights assigned to you',
+    if (req.user?.role === 'instructor') {
+      // Get instructorId from User record
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { instructorId: true },
       });
-      return;
+
+      if (!user || !user.instructorId || flight.instructorId !== user.instructorId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'You can only cancel flights assigned to you',
+        });
+        return;
+      }
     }
 
     // Update status to CANCELLED instead of deleting

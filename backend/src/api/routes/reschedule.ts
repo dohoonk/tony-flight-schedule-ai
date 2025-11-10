@@ -31,20 +31,36 @@ router.get('/:id/reschedule-options', authenticate, async (req: Request, res: Re
     }
 
     // Role-based access control
-    if (req.user?.role === 'student' && flight.studentId !== req.user.userId) {
-      res.status(403).json({
-        error: 'Forbidden',
-        message: 'You can only view reschedule options for your own flights',
+    if (req.user?.role === 'student') {
+      // Get studentId from User record
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { studentId: true },
       });
-      return;
+
+      if (!user || !user.studentId || flight.studentId !== user.studentId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'You can only view reschedule options for your own flights',
+        });
+        return;
+      }
     }
 
-    if (req.user?.role === 'instructor' && flight.instructorId !== req.user.userId) {
-      res.status(403).json({
-        error: 'Forbidden',
-        message: 'You can only view reschedule options for flights assigned to you',
+    if (req.user?.role === 'instructor') {
+      // Get instructorId from User record
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { instructorId: true },
       });
-      return;
+
+      if (!user || !user.instructorId || flight.instructorId !== user.instructorId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'You can only view reschedule options for flights assigned to you',
+        });
+        return;
+      }
     }
 
     // Get existing reschedule options
@@ -85,7 +101,7 @@ router.get('/:id/reschedule-options', authenticate, async (req: Request, res: Re
  * POST /api/flights/:id/reschedule/generate
  * Generate new AI reschedule options for a flight
  */
-router.post('/:id/reschedule/generate', authenticate, requireRole('admin', 'instructor'), async (req: Request, res: Response) => {
+router.post('/:id/reschedule/generate', authenticate, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { daysAhead = 7 } = req.body;
@@ -108,12 +124,34 @@ router.post('/:id/reschedule/generate', authenticate, requireRole('admin', 'inst
     }
 
     // Role-based access control
-    if (req.user?.role === 'instructor' && flight.instructorId !== req.user.userId) {
-      res.status(403).json({
-        error: 'Forbidden',
-        message: 'You can only generate reschedule options for flights assigned to you',
+    if (req.user?.role === 'student') {
+      // Get studentId from User record
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { studentId: true },
       });
-      return;
+
+      if (!user || !user.studentId || flight.studentId !== user.studentId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'You can only generate reschedule options for your own flights',
+        });
+        return;
+      }
+    } else if (req.user?.role === 'instructor') {
+      // Get instructorId from User record
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { instructorId: true },
+      });
+
+      if (!user || !user.instructorId || flight.instructorId !== user.instructorId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'You can only generate reschedule options for flights assigned to you',
+        });
+        return;
+      }
     }
 
     // Check if flight has high risk
@@ -153,7 +191,7 @@ router.post('/:id/reschedule/generate', authenticate, requireRole('admin', 'inst
  * POST /api/flights/:id/reschedule/confirm
  * Confirm a reschedule option
  */
-router.post('/:id/reschedule/confirm', authenticate, requireRole('admin', 'instructor'), async (req: Request, res: Response) => {
+router.post('/:id/reschedule/confirm', authenticate, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { rescheduleId, optionIndex } = req.body;
@@ -191,12 +229,34 @@ router.post('/:id/reschedule/confirm', authenticate, requireRole('admin', 'instr
     }
 
     // Role-based access control
-    if (req.user?.role === 'instructor' && flight.instructorId !== req.user.userId) {
-      res.status(403).json({
-        error: 'Forbidden',
-        message: 'You can only confirm reschedules for flights assigned to you',
+    if (req.user?.role === 'student') {
+      // Get studentId from User record
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { studentId: true },
       });
-      return;
+
+      if (!user || !user.studentId || flight.studentId !== user.studentId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'You can only confirm reschedules for your own flights',
+        });
+        return;
+      }
+    } else if (req.user?.role === 'instructor') {
+      // Get instructorId from User record
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { instructorId: true },
+      });
+
+      if (!user || !user.instructorId || flight.instructorId !== user.instructorId) {
+        res.status(403).json({
+          error: 'Forbidden',
+          message: 'You can only confirm reschedules for flights assigned to you',
+        });
+        return;
+      }
     }
 
     // Confirm reschedule
